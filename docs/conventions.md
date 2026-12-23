@@ -27,6 +27,7 @@ A path narrows a command: `just check README.md`, `just test tests/test_a.py`, o
 | Typos and broken Markdown | [typos](https://github.com/crate-ci/typos), [rumdl](https://rumdl.dev) |
 | Wrong or unsafe workflows | [arbitre](https://github.com/jdx/arbitre), [shellcheck](https://www.shellcheck.net) |
 | Commits that have no place in the changelog | [Conventional Commits](https://www.conventionalcommits.org), [git-cliff](https://git-cliff.org) |
+| Commits made on `main`, which only a merge changes | a git hook |
 | Images that break good practice, or do not start | [hadolint](https://github.com/hadolint/hadolint), the image's `HEALTHCHECK` |
 
 For the rest, each language has its own tool:

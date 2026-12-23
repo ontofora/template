@@ -145,6 +145,18 @@ def test_a_check_catches(
     assert status != 0
 
 
+def test_the_first_commit_and_a_branch_pass_the_hooks(template: Path, tmp_path: Path) -> None:
+    project = render(template, tmp_path / "demo", kind="ts-pkg")
+    run(project, "git", "init", "--quiet", "--initial-branch=main")
+    with FileLock(TOOLS):
+        run(project, "mise", "install")
+    tool(project, "just", "setup")
+    run(project, "git", "add", "--all")
+    tool(project, "git", "commit", "--message", "feat: start")
+    run(project, "git", "switch", "--create", "more")
+    tool(project, "git", "commit", "--allow-empty", "--message", "feat: more")
+
+
 def test_a_path_narrows_check_and_fix(example: Callable[[str], Path], tmp_path: Path) -> None:
     copy = clone(example("py-pkg"), tmp_path)
     ugly = "# A\n### B\n"

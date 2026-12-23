@@ -48,6 +48,15 @@ For what a project of any kind may have, such as a tool.
 2. Its part of the files in `layers/base/`. If it has files of its own, `layers/<layer>/` and a link in `render/`.
 3. Its answer in the example `monorepo` in `tests/project.py`, and a violation for each check it brings.
 
+## Not tried yet
+
+The tests run rendered projects on Linux, but nothing has gone through these for real. Take a line out once a project has.
+
+- A release to PyPI, npm, crates.io, `ghcr` or Pages.
+- A pull request from Renovate, for a dependency or for the template.
+- The wheels of a Python binding for macOS, Windows and Linux on ARM.
+- Work on macOS.
+
 ## Names that stay
 
 Projects and registries record these, and nothing can change them there. So never rename:

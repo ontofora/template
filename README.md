@@ -26,6 +26,7 @@ git add --all && git commit -m "feat: start" && just ci
 - **Several packages that release together** are a [monorepo](docs/conventions.md#monorepos). So is a Rust package that Python or JavaScript can use too.
 - **Before the first release**, each registry has to trust the repository. The comments in `.github/workflows/release.yml` say how. npm and crates.io want a first version published by hand.
 - **Rust** needs a C compiler to link with.
+- **macOS** is untried: the commands count on GNU's `sed`, `cut`, `paste` and `xargs`.
 - **If `mise install` stops at GitHub's rate limit**, `export GITHUB_TOKEN=$(gh auth token)` first.
 
 ## Change it later

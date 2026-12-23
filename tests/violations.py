@@ -176,6 +176,7 @@ VIOLATIONS = {
         Violation(
             "git commit --allow-empty --message 'a new thing'", "hook id: conventional-commit\n"
         ),
+        Violation("git commit --allow-empty --message 'feat: a'", "hook id: not-on-main\n"),
         history("leaks found", "feat: a", SECRET),
         history("UnconventionalCommitsError", "a new thing"),
         history("UnmatchedCommitsError", "new: a type that cliff.toml does not have"),

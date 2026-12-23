@@ -75,6 +75,8 @@ repo = "local"
 hooks = [
     # The types are cliff.toml's. git's own merge, revert and fixup messages pass.
     { id = "conventional-commit", name = "the message starts as `feat: `, `fix: ` or another type in cliff.toml", language = "pygrep", entry = '\A((build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([\w./-]+\))?!?: \S|Merge |Revert "|(fixup|squash|amend)! )', args = ["--negate"], stages = ["commit-msg"] },
+    # Only when committing, as CI checks `main` too. A new project's first commit passes.
+    { id = "not-on-main", name = "a commit goes on a branch: `git switch --create <name>`", entry = """bash -c '[ "$(git branch --show-current)" != main ] || ! git rev-parse --quiet --verify HEAD > /dev/null'""", language = "system", pass_filenames = false, stages = ["commit-msg"] },
     { id = "betterleaks", name = "betterleaks", entry = "betterleaks --redact --no-banner --log-level=warn", language = "system" },
     { id = "typos-fix", name = "typos --write-changes", entry = "typos --write-changes", language = "system", types = ["text"], stages = ["manual"] },
     { id = "rumdl-fix", name = "rumdl check --fix", entry = "rumdl check --fix", language = "system", types = ["markdown"], stages = ["manual"] },
