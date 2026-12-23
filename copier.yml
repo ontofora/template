@@ -13,27 +13,26 @@ _envops: # Clear of the braces of just, GitHub and git-cliff, and of TOML's [[ ]
   keep_trailing_newline: true
   undefined: jinja2.StrictUndefined
 _exclude:
-  - /shared # A layer's part of the files that several layers write.
   # Samples: written once, the project's own from then on.
   - "[% if _copier_operation == 'update' %]/src\n/tests/test_[= module =].py\n/docs/site[% endif %]"
 
-# What each layer builds on, always above it in this list.
+# What each layer brings along.
 builds_on:
   type: yaml
   when: false
   default: |
     base: []
     docker: [base]
-    ghcr: [docker]
+    ghcr: [base, docker]
     py: [base]
-    pypi: [py]
-    ws-uv: [py]
-    py-pkg: [py]
-    py-api: [py, docker]
+    pypi: [base, py]
+    ws-uv: [base, py]
+    py-pkg: [base, py]
+    py-api: [base, docker, py]
 
 layers:
   type: str
-  help: What is it? What a layer builds on comes along.
+  help: What is it? The layers it builds on come along.
   multiselect: true
   choices: "[= builds_on | list | reverse | list | to_json =]"
   validator: "[% if not layers %]pick at least one[% endif %]"
@@ -54,20 +53,10 @@ module:
   type: str
   when: false
   default: "[= name | replace('-', '_') =]"
-# The layers that write here: the picked ones and all they build on, the lowest first.
+# The layers that write here: the picked ones and, unless a workspace's root has them, all they build on.
 here:
   type: yaml
   when: false
   default: |
-    #% set all = namespace(names=layers)
-    #% if not in_workspace
-    #% for layer, below in builds_on.items() | reverse if layer in all.names
-    #% set all.names = all.names + below
-    #% endfor
-    #% endif
-    [= builds_on | select('in', all.names) | list | to_json =]
-# Where the projects are, as a shell or a tool's configuration names them.
-projects:
-  type: str
-  when: false
-  default: "[= 'packages/*' if 'ws-uv' in here else '.' =]"
+    #% set below = [] if in_workspace else layers | map('extract', builds_on) | sum(start=[])
+    [= builds_on | select('in', layers + below) | list | to_json =]

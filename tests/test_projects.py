@@ -10,7 +10,7 @@ lazy from pathlib import Path
 
 import pytest
 from filelock import FileLock
-from project import add, commit, copy_template, run, start, tool
+from project import EXAMPLES, add, commit, copy_template, run, start, tool
 from violations import VIOLATIONS, Violation
 
 
@@ -43,7 +43,7 @@ def workspace(tmp_path_factory: pytest.TempPathFactory) -> Path:
         root, done = shared / "demo-ws", shared / "done"
         if not done.exists():
             template = copy_template(shared / "template")
-            start(template, root, "ws-uv", "docker", "pypi", "ghcr")
+            start(template, root, *EXAMPLES[root.name])
             add(template, root, "py-pkg", "core")
             add(template, root, "py-api", "service")
             ready(root)
@@ -62,8 +62,8 @@ def passes(project: Path, into: Path) -> None:
 @pytest.mark.parametrize(
     ("name", "layers"),
     [
-        ("demo-pkg", ("py-pkg", "pypi")),
-        ("demo-api", ("py-api", "ghcr")),
+        ("demo-pkg", EXAMPLES["demo-pkg"]),
+        ("demo-api", EXAMPLES["demo-api"]),
         ("demo-empty", ("ws-uv",)),
     ],
 )

@@ -9,12 +9,18 @@ import copier
 
 HERE = Path(__file__).parents[1]
 
+EXAMPLES = {
+    "demo-pkg": ("py-pkg", "pypi"),
+    "demo-api": ("py-api", "ghcr"),
+    "demo-ws": ("ws-uv", "docker", "pypi", "ghcr"),
+}
+"""A project of each kind, by name, with all that it can pick."""
+
 
 def isolate(folder: Path) -> None:
     """Hide this machine's configuration; what is in `folder` may run."""
     for name in ("CI", "VIRTUAL_ENV"):
         os.environ.pop(name, None)
-    (folder / "mise.toml").touch()
     (folder / "copier.yml").write_text("{}\n")
     os.environ |= {
         "COPIER_SETTINGS_PATH": str(folder / "copier.yml"),
@@ -24,7 +30,7 @@ def isolate(folder: Path) -> None:
         "GIT_AUTHOR_EMAIL": "template@example.invalid",
         "GIT_COMMITTER_NAME": "Template",
         "GIT_COMMITTER_EMAIL": "template@example.invalid",
-        "MISE_GLOBAL_CONFIG_FILE": str(folder / "mise.toml"),
+        "MISE_CONFIG_DIR": str(folder / "mise"),
         "MISE_TRUSTED_CONFIG_PATHS": str(folder),
         "NO_COLOR": "1",
     }
@@ -62,7 +68,6 @@ def copy_template(into: Path) -> Path:
     """Copy the template into a repository of its own, released as v1.0.0."""
     into.mkdir(parents=True)
     shutil.copy(HERE / "copier.yml", into)
-    shutil.copy(HERE / "join", into)
     for folder in ("layers", "render"):
         shutil.copytree(HERE / folder, into / folder, symlinks=True)
     run(into, "git", "init", "--quiet", "--initial-branch=main")

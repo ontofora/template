@@ -5,9 +5,7 @@ lazy from pathlib import Path
 
 import copier
 import pytest
-from project import add, commit, release, render, run, start
-
-ALL = ("ws-uv", "docker", "pypi", "ghcr")
+from project import EXAMPLES, add, commit, release, render, run, start
 
 
 def files(folder: Path) -> dict[str, str]:
@@ -19,20 +17,7 @@ def files(folder: Path) -> dict[str, str]:
     }
 
 
-def test_the_same_answers_give_the_same_files(template: Path, tmp_path: Path) -> None:
-    one, two = (render(template, tmp_path / part / "demo", "py-api", "ghcr") for part in "ab")
-    assert files(one) == files(two)
-
-
-def test_a_shared_file_holds_what_each_layer_adds(template: Path, tmp_path: Path) -> None:
-    rendered = files(render(template, tmp_path / "demo", *ALL))
-    for layer in ("base", "py", *ALL):
-        for path, piece in files(template / "layers" / layer / "shared").items():
-            plain = {line for line in piece.splitlines() if not re.search(r"\[=|#%", line)}
-            assert path == "pyproject.toml" or plain <= set(rendered[path].splitlines())
-
-
-@pytest.mark.parametrize("layers", [("py-pkg", "pypi"), ("py-api", "ghcr"), ALL])
+@pytest.mark.parametrize("layers", EXAMPLES.values())
 def test_a_project_does_not_name_where_it_came_from(
     template: Path, tmp_path: Path, layers: tuple[str, ...]
 ) -> None:
@@ -42,7 +27,7 @@ def test_a_project_does_not_name_where_it_came_from(
 
 
 def test_a_project_joins_a_workspace_and_changes_no_other(template: Path, tmp_path: Path) -> None:
-    workspace = start(template, tmp_path / "demo", *ALL)
+    workspace = start(template, tmp_path / "demo", *EXAMPLES["demo-ws"])
     add(template, workspace, "py-pkg", "core")
     commit(workspace, "feat: core")
     add(template, workspace, "py-api", "service")
@@ -55,7 +40,7 @@ class Update:
     def __init__(self, template: Path, project: Path) -> None:
         """Start the package."""
         self.layers = template / "layers"
-        self.project = start(template, project, "py-pkg", "pypi")
+        self.project = start(template, project, *EXAMPLES["demo-pkg"])
 
     def run(self) -> str:
         """Commit the edits, release the template, update as Renovate does; return the diff."""

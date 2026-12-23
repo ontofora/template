@@ -20,7 +20,7 @@ check:
 
 # What rendering and updating write, in seconds
 test *args:
-    uv run --locked pytest tests/test_render.py "$@"
+    uv run --locked pytest -n auto tests/test_render.py "$@"
 
 # Rendered projects at work: each passes its own checks, and each check catches its violation. Takes a minute, and docker
 test-projects *args:

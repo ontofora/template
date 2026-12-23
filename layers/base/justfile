@@ -1,5 +1,3 @@
-#% from "join" import join, each with context
-#% set recipes = join("justfile")
 # The project's commands: https://just.systems/man/en/
 
 set default-list
@@ -7,7 +5,7 @@ set positional-arguments
 set script-interpreter := ['bash', '-euo', 'pipefail']
 
 # Installs the dependencies and the git hooks, after `mise install`
-setup:[= each("setup", recipes) =]
+setup:[% if 'py' in here %] setup-py[% endif %]
     prek install
 
 # Rewrites what a tool can fix, then checks. The one command that writes
@@ -19,13 +17,13 @@ check:
     prek run --all-files
 
 # The tests
-test:[= each("test", recipes) =]
+test:[% if 'py' in here %] test-py[% endif %]
 
 # The packages and images
-build:[= each("build", recipes) =]
+build:[% if 'docker' in here %] build-docker[% endif %][% if 'py' in here %] build-py[% endif %]
 
 # The documentation
-docs:[= each("docs", recipes) =]
+docs:[% if 'py' in here %] docs-py[% endif %]
 
 # No secret in any commit, and a place in the changelog for each
 history:
@@ -36,12 +34,77 @@ history:
 ci: check history test build docs
 
 # What CI runs every night: how well the tests catch mistakes, and known vulnerabilities
-nightly:[= each("mutate", recipes) =][= each("audit", recipes) =]
+nightly:[% if 'py' in here %] mutate-py audit-py[% endif %]
 
 # Writes the next version, read from the commits, into the changelog and the packages. Commit it, and tag the merged commit
 release:
     git-cliff --bump --output CHANGELOG.md
-#% for recipe in each("version", recipes).split()
-    {{ just_executable() }} [= recipe =] "$(git-cliff --bumped-version | tr -d v)"
-#% endfor
-[= "\n" ~ recipes =]
+#% if 'py' in here
+    {{ just_executable() }} version-py "$(git-cliff --bumped-version | tr -d v)"
+#% endif
+[% if 'docker' in here %]
+# Each Dockerfile's image, started until its HEALTHCHECK passes, then tagged `<project>:dev` after its label
+[script]
+build-docker:
+    for file in $(git ls-files '*Dockerfile'); do
+        image=$(docker build --quiet --file "$file" .)
+        name=$(docker inspect --format '{{{{ .Config.Labels.project }}' "$image")
+        container=$(docker run --detach "$image")
+        trap 'docker rm --force "$container" > /dev/null' EXIT
+        while health=$(docker inspect --format '{{{{ .State.Health.Status }}' "$container"); [ "$health" = starting ]; do sleep 1; done
+        [ "$health" = healthy ] || { docker logs "$container"; exit 1; }
+        docker tag "$image" "$name:dev" # Not before: a second checkout's build would take the tag, and the image with it.
+        docker rm --force "$container" > /dev/null
+        trap - EXIT
+    done
+[% endif -%]
+[% if 'py' in here %]
+[private]
+setup-py:
+    uv sync --all-packages ${CI:+--locked}
+
+[private]
+test-py *args:
+    uv run --locked pytest --cov "$@"
+
+# In each project: the share of planted mistakes that the tests catch, at least 80%
+[script]
+mutate-py:
+    for project in $(uv workspace list --paths); do
+        (
+            cd "$project"
+            uv run --locked mutmut run
+            uv run --locked mutmut export-cicd-stats
+            uv run --locked python -c '
+    import json
+    stats = json.load(open("mutants/mutmut-cicd-stats.json"))
+    score = 100 * (stats["killed"] + stats["timeout"]) // max(stats["total"], 1)
+    raise SystemExit(f"{score}% of the planted mistakes caught, below 80%" if score < 80 else 0)'
+        )
+    done
+
+[private]
+audit-py:
+    uv audit --locked --preview-features audit-command
+
+[private]
+[script]
+build-py:
+    for project in $(uv workspace list --paths); do
+        grep -q "Private :: Do Not Upload" "$project/pyproject.toml" || uv build --out-dir dist "$project"
+    done
+
+[private]
+[script]
+docs-py:
+    for site in $(git ls-files '*zensical.toml'); do
+        (cd "$(dirname "$site")" && uv run --locked zensical build --clean --strict)
+    done
+
+[private]
+[script]
+version-py version:
+    for project in $(uv workspace list --paths); do
+        uv version --project "$project" "{{ version }}"
+    done
+[% endif -%]

@@ -21,8 +21,8 @@ class Violation:
 
 
 def hook(name: str, files: dict[str, str], *plant: str) -> Violation:
-    """Build a violation that a hook of `just check` catches."""
-    return Violation("just check", f"hook id: {name}\n", files, plant)
+    """Build a violation that a hook catches."""
+    return Violation(f"prek run --all-files {name}", f"hook id: {name}\n", files, plant)
 
 
 def history(says: str, message: str, text: str = "a\n") -> Violation:

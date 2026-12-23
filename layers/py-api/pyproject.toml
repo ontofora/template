@@ -1,4 +1,4 @@
-#% extends "layers/py/shared/pyproject.toml"
+#% extends "layers/pyproject.toml"
 #% block project
 classifiers = ["Private :: Do Not Upload"] # Its image is its release.
 dependencies = [

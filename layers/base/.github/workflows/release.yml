@@ -1,2 +1,106 @@
-#% from "join" import join with context
-[= join(".github/workflows/release.yml") =]
+# On a version tag, which a person pushes (`just release` prepares it): the same checks as every
+# change, then the notes, and the packages and images wherever a layer publishes them.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+
+defaults:
+  run:
+    shell: bash # Named, a pipe fails when any part of it does.
+
+env:
+  MISE_LOCKED: "1"
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          cache: false # Nothing an earlier run left reaches a release.
+      - run: just setup
+      - run: just ci
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: ignore
+
+  notes:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # Creates the GitHub release.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          cache: false
+          install_args: git-cliff
+      - run: git-cliff --latest --strip all | gh release create "$GITHUB_REF_NAME" --verify-tag --notes-file -
+        env:
+          GH_TOKEN: ${{ github.token }}
+[% if 'ghcr' in here %]
+  # https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry
+  ghcr:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write # Pushes the images.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          cache: false
+          install_args: just
+      - run: just build-docker
+      - run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker image ls --filter label=project --format '{{.Repository}}' | while read -r image; do
+            target="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/$image:${GITHUB_REF_NAME#v}"
+            docker tag "$image:dev" "$target"
+            docker push "$target"
+          done
+        env:
+          TOKEN: ${{ github.token }}
+[% endif -%]
+[% if 'pypi' in here %]
+  # Without a stored token: on PyPI, name this repository, release.yml and the environment `pypi`
+  # as the trusted publisher. https://docs.pypi.org/trusted-publishers/
+  pypi:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      id-token: write # Proves to PyPI which workflow this is.
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - run: ls dist/*-"${GITHUB_REF_NAME#v}".tar.gz # The tag is the packages' version.
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+[% endif -%]

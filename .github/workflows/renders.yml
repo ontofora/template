@@ -1,5 +1,5 @@
 # The projects the layers make, on a branch to look at them: `renders` follows main, and
-# `renders-<number>` shows what a pull request would change.
+# `renders-<number>` shows what a pull request would change, until someone deletes it.
 name: renders
 
 on:

@@ -1,2 +1,11 @@
-#% from "join" import join with context
-[= join(".gitignore") =]
+.env
+dist/
+#% if 'py' in here
+.venv/
+__pycache__/
+.*_cache/
+.coverage
+mutants/
+site/
+!**/docs/site/
+#% endif

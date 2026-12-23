@@ -14,6 +14,7 @@ FROM gcr.io/distroless/cc-debian13:nonroot@sha256:147226966a55b5d45e282d5c504872
 COPY --from=build /python /python
 COPY --from=build /app/.venv /app/.venv
 ENV [= module | upper =]_HOST=0.0.0.0 PYTHONUNBUFFERED=1
+LABEL project=[= name =]
 EXPOSE 8000
 HEALTHCHECK --start-period=30s --start-interval=1s \
     CMD ["/app/.venv/bin/python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2)"]

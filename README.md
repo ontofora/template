@@ -32,9 +32,9 @@ Copier merges the template's change into the project's own edits. Read its pull 
 
 ## Write a layer
 
-- A layer comes with the first project that needs it: a folder in `layers/`, laid out like the project it makes, a line in `copier.yml` that says what it builds on, and a link in `render/`.
-- Each path belongs to one layer. What several layers write is joined from their `shared/` folders: `AGENTS.md`, `.gitignore`, `justfile`, `mise.toml`, `prek.toml` and the release workflow.
-- A command for a verb of `base`'s justfile is named `<verb>-<layer>`, as `test-py`, and the verb runs it.
+- A layer comes with the first project that needs it. It is a line in `copier.yml` that says what it builds on and, for files of its own, a folder in `layers/`, laid out like the project it makes, with a link in `render/`.
+- Each path belongs to one layer. What another layer adds to it stands there behind `if '<layer>' in here`, as in `base`'s `justfile`, `mise.toml` and `prek.toml`.
+- A layer's command for a verb of the `justfile` is named `<verb>-<layer>`, as `test-py`, and the verb names it.
 - Lock files hold versions, and the project's own Renovate moves them. An action or a base image has none, so it is pinned here and comes with an update.
 - A tool's configuration links its official documentation.
 - A new check comes with a violation it must catch, in `tests/violations.py`.

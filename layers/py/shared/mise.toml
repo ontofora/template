@@ -1,1 +1,0 @@
-uv = "latest" # It brings Python (.python-version) and the Python tools (uv.lock).

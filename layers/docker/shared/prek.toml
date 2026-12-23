@@ -1,5 +1,0 @@
-[[repos]]
-repo = "local" # Images: https://github.com/hadolint/hadolint#rules
-hooks = [
-    { id = "hadolint", name = "hadolint", entry = "hadolint", language = "system", files = '(^|/)Dockerfile$' },
-]

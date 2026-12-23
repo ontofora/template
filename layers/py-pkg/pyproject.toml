@@ -1,4 +1,4 @@
-#% extends "layers/py/shared/pyproject.toml"
+#% extends "layers/pyproject.toml"
 #% block project
 license = "MIT"
 license-files = ["LICENSE"]

@@ -1,7 +1,7 @@
 # Every rule, but for the few below: https://docs.astral.sh/ruff/rules/
 line-length = 100
 target-version = "py315" # A workspace's root has no requires-python for ruff to read.
-src = ["[= projects =]/src"]
+src = ["src", "packages/*/src"]
 
 [lint]
 select = ["ALL"]

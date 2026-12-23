@@ -7,23 +7,17 @@ from pathlib import Path
 
 import project
 
-EXAMPLES = {
-    "package": ("py-pkg", "pypi"),
-    "service": ("py-api", "ghcr"),
-    "workspace": ("ws-uv", "docker", "pypi", "ghcr"),
-}
-
 
 def main(folder: Path) -> None:
     """Render each example into `folder`."""
     with tempfile.TemporaryDirectory() as temporary:
         project.isolate(Path(temporary))
         template = project.copy_template(Path(temporary) / "template")
-        for name, layers in EXAMPLES.items():
+        for name, layers in project.EXAMPLES.items():
             shutil.rmtree(folder / name, ignore_errors=True)
             project.render(template, folder / name, *layers)
-        project.add(template, folder / "workspace", "py-pkg", "core")
-        project.add(template, folder / "workspace", "py-api", "service")
+        project.add(template, folder / "demo-ws", "py-pkg", "core")
+        project.add(template, folder / "demo-ws", "py-api", "service")
     # Copier's record names the temporary copy, so it would differ each time.
     for record in folder.rglob(".copier-answers.yml"):
         record.unlink()
