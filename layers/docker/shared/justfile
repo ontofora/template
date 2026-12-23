@@ -1,0 +1,14 @@
+# Each Dockerfile's image, started until its HEALTHCHECK passes, then tagged `<project>:dev`
+[script]
+build-docker:
+    for file in $(git ls-files '*Dockerfile'); do
+        name=[= '$(basename "$(dirname "$file")")' if projects != '.' else name =]
+        image=$(docker build --quiet --file "$file" --label "project=$name" .)
+        container=$(docker run --detach "$image")
+        trap 'docker rm --force "$container" > /dev/null' EXIT
+        while health=$(docker inspect --format '{{{{ .State.Health.Status }}' "$container"); [ "$health" = starting ]; do sleep 1; done
+        [ "$health" = healthy ] || { docker logs "$container"; exit 1; }
+        docker tag "$image" "$name:dev" # Not before: a second checkout's build would take the tag, and the image with it.
+        docker rm --force "$container" > /dev/null
+        trap - EXIT
+    done

@@ -1,0 +1,18 @@
+#% extends "layers/py/shared/pyproject.toml"
+#% block project
+classifiers = ["Private :: Do Not Upload"] # Its image is its release.
+dependencies = [
+    "fastapi",
+    "logfire-sdk[fastapi]",
+    "pydantic",
+    "pydantic-settings",
+    "uvicorn",
+]
+
+[project.scripts]
+"[= name =]" = "[= module =].app:main"
+
+#% endblock
+#% block dev
+    "httpx2",
+#% endblock

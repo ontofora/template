@@ -1,0 +1,40 @@
+# The projects the layers make, on a branch to look at them: `renders` follows main, and
+# `renders-<number>` shows what a pull request would change.
+name: renders
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  renders:
+    # A pull request from a fork may not write here.
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # Pushes the branch.
+    env:
+      BRANCH: ${{ github.event.number && format('renders-{0}', github.event.number) || 'renders' }}
+      SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - run: |
+          git worktree add --detach renders
+          git -C renders switch --force-create "$BRANCH" origin/renders || git -C renders switch --orphan "$BRANCH"
+          just render
+          cd renders
+          git add --all
+          git -c user.name=renders -c user.email=renders@users.noreply.github.com commit --allow-empty --message "$SHA"
+          git push --force origin "$BRANCH"
+          url="https://github.com/$GITHUB_REPOSITORY"
+          echo "[The projects]($url/tree/$BRANCH), and [what changes]($url/compare/renders...$BRANCH)" >> "$GITHUB_STEP_SUMMARY"

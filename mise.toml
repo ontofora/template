@@ -1,0 +1,10 @@
+# mise.lock holds the versions; uv brings Python and the rest.
+min_version = "2026.12.0"
+
+[settings]
+lockfile = true
+minimum_release_age = "7d"
+
+[tools]
+just = "latest"
+uv = "latest"

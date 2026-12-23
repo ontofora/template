@@ -1,0 +1,5 @@
+# https://zensical.org/docs/
+[project]
+site_name = "[= name =]"
+site_description = "[= description =]"
+docs_dir = "docs/site"

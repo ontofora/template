@@ -1,0 +1,4 @@
+# https://rumdl.dev/global-settings/
+[global]
+line-length = 100
+exclude = ["CHANGELOG.md"] # Generated.

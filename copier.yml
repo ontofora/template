@@ -1,0 +1,73 @@
+# How Copier renders a project from the layers: https://copier.readthedocs.io/en/stable/configuring/
+_min_copier_version: "9.19.0"
+_subdirectory: render
+_templates_suffix: "" # Every file is a template and keeps its real name.
+_envops: # Clear of the braces of just, GitHub and git-cliff, and of TOML's [[ ]].
+  variable_start_string: "[="
+  variable_end_string: "=]"
+  block_start_string: "[%"
+  block_end_string: "%]"
+  comment_start_string: "[#%"
+  comment_end_string: "%#]"
+  line_statement_prefix: "#%" # A comment to TOML, YAML and just.
+  keep_trailing_newline: true
+  undefined: jinja2.StrictUndefined
+_exclude:
+  - /shared # A layer's part of the files that several layers write.
+  # Samples: written once, the project's own from then on.
+  - "[% if _copier_operation == 'update' %]/src\n/tests/test_[= module =].py\n/docs/site[% endif %]"
+
+# What each layer builds on, always above it in this list.
+builds_on:
+  type: yaml
+  when: false
+  default: |
+    base: []
+    docker: [base]
+    ghcr: [docker]
+    py: [base]
+    pypi: [py]
+    ws-uv: [py]
+    py-pkg: [py]
+    py-api: [py, docker]
+
+layers:
+  type: str
+  help: What is it? What a layer builds on comes along.
+  multiselect: true
+  choices: "[= builds_on | list | reverse | list | to_json =]"
+  validator: "[% if not layers %]pick at least one[% endif %]"
+name:
+  type: str
+  help: Its name, lower-case words joined by -
+  validator: "[% if not (name | regex_search('^[a-z][a-z0-9-]*$')) %]lower-case words joined by -[% endif %]"
+description:
+  type: str
+  help: One sentence on what it does
+  validator: "[% if not description or '\"' in description %]one sentence, no double quotes[% endif %]"
+in_workspace:
+  type: bool
+  help: Is it a new project in a workspace, whose root has the layers it builds on?
+  default: false
+
+module:
+  type: str
+  when: false
+  default: "[= name | replace('-', '_') =]"
+# The layers that write here: the picked ones and all they build on, the lowest first.
+here:
+  type: yaml
+  when: false
+  default: |
+    #% set all = namespace(names=layers)
+    #% if not in_workspace
+    #% for layer, below in builds_on.items() | reverse if layer in all.names
+    #% set all.names = all.names + below
+    #% endfor
+    #% endif
+    [= builds_on | select('in', all.names) | list | to_json =]
+# Where the projects are, as a shell or a tool's configuration names them.
+projects:
+  type: str
+  when: false
+  default: "[= 'packages/*' if 'ws-uv' in here else '.' =]"

@@ -1,0 +1,11 @@
+#% extends "layers/py/shared/pyproject.toml"
+#% block project
+license = "MIT"
+license-files = ["LICENSE"]
+classifiers = ["Typing :: Typed"]
+dependencies = []
+
+#% endblock
+#% block dev
+    "zensical",
+#% endblock

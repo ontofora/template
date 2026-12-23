@@ -1,0 +1,20 @@
+[#% One file made of what each layer holds for it in `shared/`, in the order they build on each other. %#]
+#% macro join(path)
+#% set seen = namespace(any=false)
+#% for layer in here
+#% set text
+#% include "layers/" ~ layer ~ "/shared/" ~ path ignore missing
+#% endset
+#% if text
+[= "\n\n" if seen.any =][= text.strip("\n") =]
+#%- set seen.any = true
+#% endif
+#% endfor
+#% endmacro
+
+[#% A justfile's recipes for a verb: each layer names its own `<verb>-<layer>`. %#]
+#% macro each(verb, recipes)
+#% for layer in here if "\n" ~ verb ~ "-" ~ layer in "\n" ~ recipes
+ [= verb =]-[= layer =]
+#%- endfor
+#% endmacro

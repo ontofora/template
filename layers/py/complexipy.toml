@@ -1,0 +1,3 @@
+# How hard each function is to follow: https://rohaquinlop.github.io/complexipy/
+max-complexity-allowed = 15
+failed = true

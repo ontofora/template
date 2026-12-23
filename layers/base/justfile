@@ -1,0 +1,47 @@
+#% from "join" import join, each with context
+#% set recipes = join("justfile")
+# The project's commands: https://just.systems/man/en/
+
+set default-list
+set positional-arguments
+set script-interpreter := ['bash', '-euo', 'pipefail']
+
+# Installs the dependencies and the git hooks, after `mise install`
+setup:[= each("setup", recipes) =]
+    prek install
+
+# Rewrites what a tool can fix, then checks. The one command that writes
+fix: && check
+    -prek run --all-files --stage manual
+
+# Every check of the files git tracks
+check:
+    prek run --all-files
+
+# The tests
+test:[= each("test", recipes) =]
+
+# The packages and images
+build:[= each("build", recipes) =]
+
+# The documentation
+docs:[= each("docs", recipes) =]
+
+# No secret in any commit, and a place in the changelog for each
+history:
+    betterleaks git --redact --no-banner --log-level=warn .
+    git-cliff --unreleased > /dev/null
+
+# What CI runs
+ci: check history test build docs
+
+# What CI runs every night: how well the tests catch mistakes, and known vulnerabilities
+nightly:[= each("mutate", recipes) =][= each("audit", recipes) =]
+
+# Writes the next version, read from the commits, into the changelog and the packages. Commit it, and tag the merged commit
+release:
+    git-cliff --bump --output CHANGELOG.md
+#% for recipe in each("version", recipes).split()
+    {{ just_executable() }} [= recipe =] "$(git-cliff --bumped-version | tr -d v)"
+#% endfor
+[= "\n" ~ recipes =]

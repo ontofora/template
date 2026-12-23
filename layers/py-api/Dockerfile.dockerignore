@@ -1,0 +1,13 @@
+# What the image is built from; nothing else reaches it, such as an .env.
+*
+!.python-version
+!pyproject.toml
+!uv.lock
+!uv.toml
+!README.md
+!src/
+!packages/*/pyproject.toml
+!packages/*/README.md
+!packages/*/LICENSE
+!packages/*/src/
+**/__pycache__

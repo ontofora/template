@@ -1,0 +1,11 @@
+# https://docs.pytest.org/en/stable/reference/reference.html#ini-options-ref
+[pytest]
+strict = true
+filterwarnings = ["error"]
+addopts = [
+    "--import-mode=importlib",
+    "-ra",
+    "--disable-plugin-autoload", # Opt in with -p: a plugin that loads itself can hang mutmut.
+    "-p", "pytest_cov",
+]
+norecursedirs = [".*", "mutants", "site", "dist"]
