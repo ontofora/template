@@ -10,7 +10,5 @@ just setup
 just ci
 ```
 
-`just` lists the commands, and `AGENTS.md` says where to find what.
-
-To release, run `just release`, commit and merge what it wrote, then tag that commit `vX.Y.Z` and push the tag. Before the first release, read the comments in `.github/workflows/release.yml`: a registry may have to trust this repository.
+To release, run `just release`: it says what comes next. Before the first release, read the comments in `.github/workflows/release.yml`: a registry may have to trust this repository.
 [% endif %]
