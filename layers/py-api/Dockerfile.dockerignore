@@ -1,0 +1,16 @@
+# What the image is built from; nothing else reaches it, such as an .env.
+*
+!.python-version
+!pyproject.toml
+!uv.lock
+!uv.toml
+[% if in_monorepo %]
+!py/*/pyproject.toml
+!py/*/README.md
+!py/*/LICENSE
+!py/*/src/
+[% else %]
+!README.md
+!src/
+[% endif %]
+**/__pycache__

@@ -1,0 +1,19 @@
+[% if 'py' in here %]
+.venv/
+__pycache__/
+.*_cache/
+.coverage
+.hypothesis/
+mutants/
+[% endif %]
+[% if 'ts' in here %]
+node_modules/
+.stryker-tmp/
+reports/
+[% endif %]
+[% if 'rs' in here %]
+target/
+[% endif %]
+.claude/worktrees/
+.env
+dist/

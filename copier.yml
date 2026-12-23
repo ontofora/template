@@ -1,0 +1,101 @@
+# How Copier renders a project from the layers: https://copier.readthedocs.io/en/stable/configuring/
+_min_copier_version: "9.19.0"
+_subdirectory: render
+_templates_suffix: "" # Every file is a template and keeps its real name.
+_envops: # Clear of the braces of just, GitHub and git-cliff, and of TOML's [[ ]].
+  variable_start_string: "[="
+  variable_end_string: "=]"
+  block_start_string: "[%"
+  block_end_string: "%]"
+  comment_start_string: "[#%"
+  comment_end_string: "%#]"
+  trim_blocks: true # An [% if %] on a line of its own leaves no line behind.
+  line_statement_prefix: "#%" # A comment, for the settings that this repository reads too.
+  keep_trailing_newline: true
+  undefined: jinja2.StrictUndefined
+_exclude:
+  # A kind's samples: written once, the project's own from then on.
+  - "[% if _copier_operation == 'update' %]/src\n/tests/*\n!/tests/test_monorepo.py\n/docs/architecture.md\n/docs/glossary.md[% endif %]"
+_skip_if_exists: # The samples of what an update can add, a binding or a site: it brings them once.
+  - /docs/site
+  - /*/src
+  - /*/tests
+  - /py/*.pyi
+
+# The kinds of project, each with the layers it is made of and where it can publish.
+kinds: # `when: false`: never asked, but computed for the questions and files below.
+  type: yaml
+  when: false
+  default: |
+    py-pkg: {is: "a Python package, for other projects to import", layers: [py], publishes: [pypi, pages]}
+    py-cli: {is: "a Python Typer CLI tool", layers: [py], publishes: [pypi]}
+    py-api: {is: "a Python FastAPI service, in an image", layers: [py, docker], publishes: [ghcr]}
+    ts-pkg: {is: "a TypeScript package, for other projects to import", layers: [ts], publishes: [npm]}
+    rs-pkg: {is: "a Rust package, for other projects to use", layers: [rs], publishes: [crates-io]}
+    monorepo: {is: "several of these in one repository, in one or more languages", layers: [docker], publishes: [pypi, npm, crates-io, ghcr]}
+
+kind:
+  type: str
+  help: What is it?
+  choices: |
+    #% for name, kind in kinds.items()
+    "[= name =]: [= kind.is =]": [= name =]
+    #% endfor
+name:
+  type: str
+  help: Its name, lower-case words joined by -
+  validator: >-
+    [% if not (name | regex_search(("^(@[a-z0-9-]+/)?" if kind == "ts-pkg" else "^") ~ "[a-z][a-z0-9]*(-[a-z0-9]+)*$")) %]lower-case words joined by -[= ", after an npm scope if it has one: @scope/name" if kind == "ts-pkg" else "" =][% endif %]
+description:
+  type: str
+  help: One sentence on what it does
+  validator: "[% if not description or '\"' in description %]one sentence, no double quotes[% endif %]"
+in_monorepo:
+  type: bool
+  help: Is it a new project in a monorepo?
+  default: false
+  when: "[= kind != 'monorepo' =]"
+languages:
+  type: str
+  help: Which languages will its projects have?
+  multiselect: true
+  choices: {Python: py, TypeScript: ts, Rust: rs}
+  validator: "[% if not languages %]pick at least one[% endif %]"
+  when: "[= kind == 'monorepo' =]"
+bindings:
+  type: str
+  help: Which languages can use it too? The monorepo has to have Python, or TypeScript for JavaScript
+  multiselect: true
+  choices: {Python: rs-py, JavaScript through WebAssembly: rs-wasm}
+  default: []
+  when: "[= kind == 'rs-pkg' and in_monorepo =]"
+publish:
+  type: str
+  help: Where does a release publish it, if anywhere?
+  multiselect: true
+  choices: "[= kinds[kind].publishes | to_json =]"
+  default: []
+  when: "[= not in_monorepo =]" # The monorepo's root publishes for its projects.
+repository:
+  type: str
+  help: Its repository on GitHub, as owner/name
+  validator: "[% if not (repository | regex_search('^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$')) %]owner/name, which a package has to state[% endif %]"
+  when: "[= 'ghcr' not in kinds[kind].publishes and (in_monorepo or publish | length > 0) =]"
+
+# The name as Python writes it in an import: `my-service` is imported as `my_service`.
+module:
+  type: str
+  when: false
+  default: "[= name | replace('-', '_') =]"
+
+# Every layer that writes in this project: a file asks `if 'docker' in here`. In a monorepo the root
+# has the others.
+here:
+  type: yaml
+  when: false
+  default: |
+    #% if in_monorepo
+    [= ([kind] + bindings) | to_json =]
+    #% else
+    [= (['base', kind] + kinds[kind].layers + publish + (languages if kind == 'monorepo' else [])) | to_json =]
+    #% endif

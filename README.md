@@ -1,5 +1,45 @@
 # template
 
-Starts a project with every check in place, and keeps it up to date.
+Starts a project with its checks, tests, builds and releases in place, consistently applied, per best-practices, and keeps it up to date. It is for whoever wants a project to be reliable and disciplined from its first commit. [Look at the projects it makes on the `renders` branch](https://github.com/ontofora/template/tree/renders).
 
-A project is made of **layers** that build on each other: pick a Python service, and the layers for Python, images and every project come along. [Copier](https://copier.readthedocs.io) renders it, and Renovate brings later changes as pull requests.
+## Start a project
+
+With [uv](https://docs.astral.sh/uv/) installed, and [mise](https://mise.jdx.dev/getting-started.html) activated in your shell:
+
+```sh
+uvx copier copy https://github.com/ontofora/template.git my-project
+cd my-project && git init -b main && mise trust && mise install && just setup
+git add --all && git commit -m "feat: start" && just ci
+```
+
+[Copier](https://copier.readthedocs.io) asks what kind of project it is, and where a release publishes it, if anywhere:
+
+| Kind | Makes | Publishes to |
+| --- | --- | --- |
+| `py-pkg` | a Python package, for other projects to import | `pypi`, and its documentation to `pages` |
+| `py-cli` | a Python [Typer](https://typer.tiangolo.com/) CLI tool | `pypi` |
+| `py-api` | a Python [FastAPI](https://fastapi.tiangolo.com/) service, in an image | `ghcr`, GitHub's registry of images |
+| `ts-pkg` | a TypeScript package, for other projects to import | `npm` |
+| `rs-pkg` | a Rust package, for other projects to use | `crates-io` |
+| `monorepo` | several of these in one repository, in one or more languages | `pypi`, `npm`, `crates-io` and `ghcr` |
+
+- **Several packages that release together** are a [monorepo](docs/projects.md#monorepos). So is a Rust package that Python or JavaScript can use too.
+- **Before the first release**, each registry has to trust the repository. The comments in `.github/workflows/release.yml` say how. npm and crates.io want a first version published by hand.
+- **macOS** is untried: the commands count on GNU's `sed`, `cut`, `paste` and `xargs`.
+- **If `mise install` stops at GitHub's rate limit**, `export GITHUB_TOKEN=$(gh auth token)` first.
+
+## Change it later
+
+- **Add a project to a monorepo:** at its root, `uvx copier copy https://github.com/ontofora/template.git <language>/<name>`, as `py/engine`, answering yes to "in a monorepo". Then `just setup`.
+- **Change an answer**, to publish it after all or to add a language or a binding: `uvx copier update`, which asks again.
+- **Get the template's changes:** with the [Renovate app](https://github.com/apps/renovate) on the repository, each release of the template arrives as a pull request, merged with the project's own edits. Look for:
+  - a new tool or dependency: the checks fail until you run `mise install && just setup` and commit the lock files;
+  - conflict markers, where both changed a line: the checks fail on them;
+  - a file the template dropped or renamed, which goes with the edits made to it;
+  - an edit to one of several similar blocks, which can land in another.
+
+## Read on
+
+- [Glossary](docs/glossary.md): the ubiquitous language used in this repo.
+- [Projects](docs/projects.md): the commands, checks and versions that every project shares.
+- [Architecture](docs/architecture.md): how this repository works, and how to change it.
