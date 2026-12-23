@@ -18,7 +18,9 @@ also_copy = ["pytest.toml"]
 #% endblock
 [dependency-groups] # Without versions: uv.lock holds them.
 dev = [
-#% if not in_workspace
+#% if in_workspace
+    # The workspace's root brings pytest, mutmut and the other checks.
+#% else
     "complexipy",
     "mutmut",
     "pytest",

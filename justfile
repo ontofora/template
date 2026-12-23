@@ -33,5 +33,13 @@ test-projects *args:
 render folder="renders":
     uv run --locked tests/examples.py "$1"
 
+# A place in the changelog for each commit
+history:
+    git-cliff --unreleased > /dev/null
+
+# Writes the next version, read from the commits, into the changelog. Commit it, and tag the merged commit
+release:
+    git-cliff --bump --output CHANGELOG.md
+
 # What CI runs
-ci: check test test-projects
+ci: check history test test-projects

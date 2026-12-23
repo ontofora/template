@@ -1,9 +1,10 @@
 # The projects the layers make, on a branch to look at them: `renders` follows main, and
-# `renders-<number>` shows what a pull request would change, until someone deletes it.
+# `renders-pr-<number>` shows what the pull request with that number would change, until it closes.
 name: renders
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, closed]
   push:
     branches: [main]
 
@@ -15,13 +16,13 @@ concurrency:
 jobs:
   renders:
     # A pull request from a fork may not write here.
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event_name == 'push' || (github.event.action != 'closed' && github.event.pull_request.head.repo.full_name == github.repository)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write # Pushes the branch.
     env:
-      BRANCH: ${{ github.event.number && format('renders-{0}', github.event.number) || 'renders' }}
+      BRANCH: ${{ github.event.number && format('renders-pr-{0}', github.event.number) || 'renders' }}
       SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -38,3 +39,15 @@ jobs:
           git push --force origin "$BRANCH"
           url="https://github.com/$GITHUB_REPOSITORY"
           echo "[The projects]($url/tree/$BRANCH), and [what changes]($url/compare/renders...$BRANCH)" >> "$GITHUB_STEP_SUMMARY"
+
+  remove:
+    if: github.event.action == 'closed' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # Deletes the branch.
+    steps:
+      - run: gh api --method DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/renders-pr-$NUMBER"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.number }}

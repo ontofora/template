@@ -16,25 +16,30 @@ _exclude:
   # Samples: written once, the project's own from then on.
   - "[% if _copier_operation == 'update' %]/src\n/tests/test_[= module =].py\n/docs/site[% endif %]"
 
-# What each layer brings along.
-builds_on:
+# A question with `when: false` is never asked: its default is a value computed for the files.
+
+# Every layer: what it adds, and the layers it brings along. README.md names the tools.
+catalog:
   type: yaml
   when: false
   default: |
-    base: []
-    docker: [base]
-    ghcr: [base, docker]
-    py: [base]
-    pypi: [base, py]
-    ws-uv: [base, py]
-    py-pkg: [base, py]
-    py-api: [base, docker, py]
+    base: {adds: "commands, checks and workflows that every project has", builds_on: []}
+    docker: {adds: "checks, builds and starts each Dockerfile's image", builds_on: [base]}
+    ghcr: {adds: "publishes the images to GitHub's registry", builds_on: [base, docker]}
+    py: {adds: "Python and its checks", builds_on: [base]}
+    pypi: {adds: "publishes the packages to PyPI", builds_on: [base, py]}
+    ws-uv: {adds: "a workspace of Python projects", builds_on: [base, py]}
+    py-pkg: {adds: "a Python package", builds_on: [base, py]}
+    py-api: {adds: "a Python service", builds_on: [base, docker, py]}
 
 layers:
   type: str
   help: What is it? The layers it builds on come along.
   multiselect: true
-  choices: "[= builds_on | list | reverse | list | to_json =]"
+  choices: |
+    #% for name, layer in catalog.items() | reverse
+    "[= name =]: [= layer.adds =]": [= name =]
+    #% endfor
   validator: "[% if not layers %]pick at least one[% endif %]"
 name:
   type: str
@@ -49,14 +54,18 @@ in_workspace:
   help: Is it a new project in a workspace, whose root has the layers it builds on?
   default: false
 
+# The name as Python writes it in an import: `my-service` is imported as `my_service`.
 module:
   type: str
   when: false
   default: "[= name | replace('-', '_') =]"
-# The layers that write here: the picked ones and, unless a workspace's root has them, all they build on.
+
+# Every layer this project gets: the picked ones and all they build on. `if 'docker' in here` in a
+# file asks whether `docker` is one. A project in a workspace gets only the picked ones, as the
+# workspace's root has the others.
 here:
   type: yaml
   when: false
   default: |
-    #% set below = [] if in_workspace else layers | map('extract', builds_on) | sum(start=[])
-    [= builds_on | select('in', layers + below) | list | to_json =]
+    #% set below = [] if in_workspace else layers | map('extract', catalog, 'builds_on') | sum(start=[])
+    [= catalog | select('in', layers + below) | list | to_json =]

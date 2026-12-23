@@ -88,7 +88,7 @@ VIOLATIONS = [
         plant=("uv add --quiet --package core service", "uv add --quiet --package service core"),
     ),
     Violation(
-        "just mutate-py",
+        "just mutate",
         "below 80%",
         {
             "packages/core/tests/test_core.py": "import core\n\n\n"
@@ -100,7 +100,7 @@ VIOLATIONS = [
         "page does not exist",
         {"packages/core/docs/site/index.md": "# Core\n\n[a](missing.md)\n"},
     ),
-    Violation("just audit-py", "jinja2", plant=("uv add --quiet --package service jinja2==3.1.2",)),
+    Violation("just audit", "jinja2", plant=("uv add --quiet --package service jinja2==3.1.2",)),
     Violation(
         "just build-docker",
         "it does not start",

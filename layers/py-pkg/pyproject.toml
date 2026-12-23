@@ -7,5 +7,5 @@ dependencies = []
 
 #% endblock
 #% block dev
-    "zensical",
+    "zensical", # Builds docs/site.
 #% endblock

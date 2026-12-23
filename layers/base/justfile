@@ -5,7 +5,8 @@ set positional-arguments
 set script-interpreter := ['bash', '-euo', 'pipefail']
 
 # Installs the dependencies and the git hooks, after `mise install`
-setup:[% if 'py' in here %] setup-py[% endif %]
+setup:[% if 'py' in here %]
+    uv sync --all-packages ${CI:+--locked}[% endif %]
     prek install
 
 # Rewrites what a tool can fix, then checks. The one command that writes
@@ -16,14 +17,21 @@ fix: && check
 check:
     prek run --all-files
 
-# The tests
-test:[% if 'py' in here %] test-py[% endif %]
+# The tests. Arguments narrow the run
+test *args:[% if 'py' in here %]
+    uv run --locked pytest --cov "$@"[% endif %]
 
 # The packages and images
-build:[% if 'docker' in here %] build-docker[% endif %][% if 'py' in here %] build-py[% endif %]
+build:[% if 'docker' in here %] build-docker[% endif %][% if 'py' in here %]
+    for project in $(uv workspace list --paths); do \
+        grep -q "Private :: Do Not Upload" "$project/pyproject.toml" || uv build --out-dir dist "$project" || exit 1; \
+    done[% endif %]
 
 # The documentation
-docs:[% if 'py' in here %] docs-py[% endif %]
+docs:[% if 'py' in here %]
+    for site in $(git ls-files '*zensical.toml'); do \
+        (cd "$(dirname "$site")" && uv run --locked zensical build --clean --strict) || exit 1; \
+    done[% endif %]
 
 # No secret in any commit, and a place in the changelog for each
 history:
@@ -34,13 +42,15 @@ history:
 ci: check history test build docs
 
 # What CI runs every night: how well the tests catch mistakes, and known vulnerabilities
-nightly:[% if 'py' in here %] mutate-py audit-py[% endif %]
+nightly:[% if 'py' in here %] mutate audit[% endif %]
 
 # Writes the next version, read from the commits, into the changelog and the packages. Commit it, and tag the merged commit
 release:
     git-cliff --bump --output CHANGELOG.md
 #% if 'py' in here
-    {{ just_executable() }} version-py "$(git-cliff --bumped-version | tr -d v)"
+    for project in $(uv workspace list --paths); do \
+        uv version --project "$project" "$(git-cliff --bumped-version | tr -d v)" || exit 1; \
+    done
 #% endif
 [% if 'docker' in here %]
 # Each Dockerfile's image, started until its HEALTHCHECK passes, then tagged `<project>:dev` after its label
@@ -59,17 +69,9 @@ build-docker:
     done
 [% endif -%]
 [% if 'py' in here %]
-[private]
-setup-py:
-    uv sync --all-packages ${CI:+--locked}
-
-[private]
-test-py *args:
-    uv run --locked pytest --cov "$@"
-
 # In each project: the share of planted mistakes that the tests catch, at least 80%
 [script]
-mutate-py:
+mutate:
     for project in $(uv workspace list --paths); do
         (
             cd "$project"
@@ -83,28 +85,7 @@ mutate-py:
         )
     done
 
-[private]
-audit-py:
+# No dependency with a known vulnerability
+audit:
     uv audit --locked --preview-features audit-command
-
-[private]
-[script]
-build-py:
-    for project in $(uv workspace list --paths); do
-        grep -q "Private :: Do Not Upload" "$project/pyproject.toml" || uv build --out-dir dist "$project"
-    done
-
-[private]
-[script]
-docs-py:
-    for site in $(git ls-files '*zensical.toml'); do
-        (cd "$(dirname "$site")" && uv run --locked zensical build --clean --strict)
-    done
-
-[private]
-[script]
-version-py version:
-    for project in $(uv workspace list --paths); do
-        uv version --project "$project" "{{ version }}"
-    done
 [% endif -%]

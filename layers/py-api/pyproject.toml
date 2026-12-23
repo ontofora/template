@@ -14,5 +14,5 @@ dependencies = [
 
 #% endblock
 #% block dev
-    "httpx2",
+    "httpx2", # FastAPI's TestClient, which the tests use, needs it.
 #% endblock
