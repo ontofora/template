@@ -13,4 +13,4 @@ import { greet } from "[= name =]";
 
 greet("Ada"); // "Hello, Ada."
 ```
-[% include "layers/setup.md" -%]
+[% include "layers/setup.md" %]

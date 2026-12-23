@@ -12,4 +12,4 @@ uv run uvicorn --factory --reload [= module =].app:create_app  # The same, resta
 `just build` makes its image: `docker run --rm --publish 8000:8000 [= name =]:dev`.
 
 Its settings are environment variables (`src/[= module =]/settings.py`). Traces go to the console, and to Logfire once `LOGFIRE_TOKEN` is set.
-[% include "layers/setup.md" -%]
+[% include "layers/setup.md" %]

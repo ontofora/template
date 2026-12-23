@@ -7,21 +7,21 @@ lockfile = true
 minimum_release_age = "7d" # A compromised release is usually caught within days.
 
 [tools]
-#% if 'docker' in here
+[% if 'docker' in here %]
 hadolint = "latest"
-#% endif
-#% if 'py' in here
+[% endif %]
+[% if 'py' in here %]
 uv = "latest" # It brings Python (.python-version) and the Python tools (uv.lock).
-#% endif
-#% if 'ts' in here
+[% endif %]
+[% if 'ts' in here %]
 bun = "latest"
-#% endif
-#% if 'rs' in here
+[% endif %]
+[% if 'rs' in here %]
 rust = { version = "latest", profile = "minimal", components = ["clippy", "llvm-tools", "rustfmt"][= ', targets = ["wasm32-unknown-unknown"]' if 'ts' in here else '' =] }
 "aqua:taiki-e/cargo-llvm-cov" = "latest"
 cargo-deny = "latest"
 "github:sourcefrog/cargo-mutants" = "latest"
-#% endif
+[% endif %]
 just = "latest"
 prek = "latest"
 git-cliff = "latest"

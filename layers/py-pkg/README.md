@@ -13,4 +13,4 @@ from [= module =] import greet
 
 greet("Ada")  # "Hello, Ada."
 ```
-[% include "layers/setup.md" -%]
+[% include "layers/setup.md" %]

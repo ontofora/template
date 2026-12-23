@@ -7,4 +7,4 @@
 ```sh
 [= 'uv run' if not repository else 'uvx' =] [= name =] --help
 ```
-[% include "layers/setup.md" -%]
+[% include "layers/setup.md" %]

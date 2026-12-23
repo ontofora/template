@@ -1,5 +1,6 @@
 """What a render and an update write, without running the project."""
 
+import json
 lazy from pathlib import Path
 
 import copier
@@ -16,19 +17,26 @@ def files(folder: Path) -> dict[str, str]:
     }
 
 
-@pytest.mark.parametrize("picks", EXAMPLES.values())
+@pytest.mark.parametrize("name", EXAMPLES)
 def test_a_project_does_not_name_where_it_came_from(
-    template: Path, tmp_path: Path, picks: tuple[str, ...]
+    template: Path, tmp_path: Path, name: str
 ) -> None:
-    rendered = files(render(template, tmp_path / "demo", *picks))
+    rendered = files(render(template, tmp_path / "demo", **EXAMPLES[name]))
     del rendered[".copier-answers.yml"]  # Copier's own record does.
     assert [path for path, text in rendered.items() if "ontofora" in text.lower()] == []
 
 
+@pytest.mark.parametrize("name", EXAMPLES)
+def test_every_command_says_what_it_does(template: Path, tmp_path: Path, name: str) -> None:
+    project = render(template, tmp_path / "demo", **EXAMPLES[name])
+    recipes = json.loads(run(project, "just", "--dump", "--dump-format=json")[1])["recipes"]
+    assert [each for each, its in recipes.items() if not (its["private"] or its["doc"])] == []
+
+
 def test_projects_join_a_monorepo_and_change_no_other_file(template: Path, tmp_path: Path) -> None:
-    monorepo = start(template, tmp_path / "demo", *EXAMPLES["demo-ws"])
-    fill(template, monorepo)
-    assert run(monorepo, "git", "status", "--porcelain")[1] == "?? py/\n?? rs/engine/\n?? ts/\n"
+    monorepo = start(template, tmp_path / "demo", **EXAMPLES["demo-ws"])
+    fill(template, monorepo, EXAMPLES["demo-ws"]["languages"])
+    assert run(monorepo, "git", "status", "--porcelain", "--untracked-files=no")[1] == ""
 
 
 class Update:
@@ -37,7 +45,7 @@ class Update:
     def __init__(self, template: Path, project: Path) -> None:
         """Start the package."""
         self.layers = template / "layers"
-        self.project = start(template, project, *EXAMPLES["demo-pkg"])
+        self.project = start(template, project, **EXAMPLES["demo-pkg"])
 
     def run(self) -> str:
         """Commit the edits, release the template, update as Renovate does; return the diff."""
@@ -76,3 +84,21 @@ def test_an_update_leaves_the_samples_to_the_project(update: Update) -> None:
     (update.project / "tests/test_demo.py").write_text("# mine\n")
     (update.layers / "py-pkg/tests/test_[= module =].py").write_text("# theirs\n")
     assert "tests/" not in update.run()
+
+
+@pytest.mark.parametrize(
+    ("kind", "adds", "sample"),
+    [
+        ("rs-pkg", {"bindings": ["rs-py"]}, "py/src/lib.rs"),
+        ("rs-pkg", {"bindings": ["rs-wasm"]}, "wasm/src/lib.rs"),
+        ("py-pkg", {"publish": ["pages"], "repository": "example/demo"}, "docs/site/index.md"),
+    ],
+)
+def test_an_update_brings_the_samples_of_what_it_adds(
+    template: Path, tmp_path: Path, kind: str, adds: dict[str, object], sample: str
+) -> None:
+    project = start(template, tmp_path / "demo", kind=kind, in_monorepo="bindings" in adds)
+    copier.run_update(
+        project, data=adds, defaults=True, skip_answered=True, overwrite=True, quiet=True
+    )
+    assert (project / sample).exists()

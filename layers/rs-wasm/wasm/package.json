@@ -3,9 +3,12 @@
   "version": "0.1.0",
   "description": "[= description =]",
   "license": "MIT",
-[%- if repository %]
-  "repository": { "type": "git", "url": "git+https://github.com/[= repository =].git" },
-[%- endif %]
+[% if repository %]
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/[= repository =].git"
+  },
+[% endif %]
   "type": "module",
   "exports": { ".": "./dist/index.js", "./wasm": "./dist/index_bg.wasm" },
   "files": ["dist"],

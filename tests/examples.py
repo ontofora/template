@@ -13,10 +13,10 @@ def main(folder: Path) -> None:
     with tempfile.TemporaryDirectory() as temporary:
         project.isolate(Path(temporary))
         template = project.copy_template(Path(temporary) / "template")
-        for name, picks in project.EXAMPLES.items():
+        for name, answers in project.EXAMPLES.items():
             shutil.rmtree(folder / name, ignore_errors=True)
-            project.render(template, folder / name, *picks)
-        project.fill(template, folder / "demo-ws")
+            project.render(template, folder / name, **answers)
+            project.fill(template, folder / name, answers.get("languages", []))
     # Copier's record names the temporary copy, so it would differ each time.
     for record in folder.rglob(".copier-answers.yml"):
         record.unlink()

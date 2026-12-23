@@ -9,12 +9,18 @@ _envops: # Clear of the braces of just, GitHub and git-cliff, and of TOML's [[ ]
   block_end_string: "%]"
   comment_start_string: "[#%"
   comment_end_string: "%#]"
-  line_statement_prefix: "#%" # A comment to TOML, YAML and just.
+  trim_blocks: true # An [% if %] on a line of its own leaves no line behind.
+  line_statement_prefix: "#%" # A comment, for ruff.toml, which this repository reads too.
   keep_trailing_newline: true
   undefined: jinja2.StrictUndefined
 _exclude:
-  # Samples: written once, the project's own from then on.
-  - "[% if _copier_operation == 'update' %]/src\n/tests/test_[= module =].py\n/tests/index.test.ts\n/tests/greet.rs\n/docs/site\n/*/src\n/*/tests\n/py/*.pyi[% endif %]"
+  # A kind's samples: written once, the project's own from then on.
+  - "[% if _copier_operation == 'update' %]/src\n/tests/*\n!/tests/test_monorepo.py[% endif %]"
+_skip_if_exists: # The samples of what an update can add, a binding or a site: it brings them once.
+  - /docs/site
+  - /*/src
+  - /*/tests
+  - /py/*.pyi
 
 # The kinds of project, each with the layers it is made of and where it can publish.
 kinds: # `when: false`: never asked, but computed for the questions and files below.
@@ -74,7 +80,7 @@ repository:
   help: Its repository on GitHub, as owner/name
   default: ""
   validator: "[% if not (repository | regex_search('^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$')) %]owner/name, which a package has to state[% endif %]"
-  when: "[= 'ghcr' not in kinds[kind].publishes and (in_monorepo or publish) =]"
+  when: "[= 'ghcr' not in kinds[kind].publishes and (in_monorepo or publish | length > 0) =]"
 
 # The name as Python writes it in an import: `my-service` is imported as `my_service`.
 module:

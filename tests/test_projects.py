@@ -15,17 +15,17 @@ lazy from collections.abc import Callable
 
 import pytest
 from filelock import FileLock
-from project import EXAMPLES, LANGUAGES, commit, copy_template, fill, render, run, start, tool
+from project import EXAMPLES, commit, copy_template, fill, render, run, start, tool
 from violations import VIOLATIONS, Violation
 
 TOOLS = Path(gettempdir()) / "template-tools.lock"
-MONOREPOS = {"demo-ws": LANGUAGES, "demo-mixed": ["py", "ts"]}
-"""The languages of the monorepos; each has a project of every kind in those."""
+MIXED = EXAMPLES["demo-ws"] | {"languages": ["py", "ts"], "publish": ["pypi", "npm", "ghcr"]}
+"""A monorepo without Rust, which is slow to build."""
 
 
-def just(project: Path, recipe: str) -> None:
+def just(project: Path, *recipe: str) -> None:
     """Run a recipe as CI does."""
-    run(project, "env", "CI=1", "mise", "exec", "--", "just", recipe)
+    run(project, "env", "CI=1", "mise", "exec", "--", "just", *recipe)
 
 
 def ready(project: Path) -> Path:
@@ -55,12 +55,9 @@ def example(tmp_path_factory: pytest.TempPathFactory) -> Callable[[str], Path]:
         with FileLock(f"{shared}.lock"):
             if not done.exists():
                 template = copy_template(shared / "template")
-                if name in MONOREPOS:
-                    languages = MONOREPOS[name]
-                    start(template, root, *EXAMPLES["demo-ws"], languages=languages)
-                    fill(template, root, languages)
-                else:
-                    start(template, root, *EXAMPLES[name])
+                answers = MIXED if name == "demo-mixed" else EXAMPLES[name]
+                start(template, root, **answers)
+                fill(template, root, answers.get("languages", []))
                 ready(root)
                 done.touch()
         return root
@@ -83,11 +80,11 @@ def test_a_project_passes_its_own_checks(
     passes(example(name), tmp_path)
 
 
-@pytest.mark.parametrize("language", LANGUAGES)
+@pytest.mark.parametrize("language", EXAMPLES["demo-ws"]["languages"])
 def test_an_empty_monorepo_passes_its_own_checks(
     template: Path, tmp_path: Path, language: str
 ) -> None:
-    root = start(template, tmp_path / "demo-empty", "monorepo", languages=(language,))
+    root = start(template, tmp_path / "demo-empty", kind="monorepo", languages=[language])
     passes(ready(root), tmp_path)
 
 
@@ -97,15 +94,16 @@ def test_a_release_gives_every_project_its_version(
     """A project that uses another needs it at that version, in what it publishes too."""
     root = clone(example("demo-ws"), tmp_path)
     run(root, "git", "tag", "v0.1.0")
-    render(template, root / "ts/web", "ts-pkg", in_monorepo=True)
-    render(template, root / "rs/words", "rs-pkg", in_monorepo=True)
+    render(template, root / "ts/web", kind="ts-pkg", in_monorepo=True)
+    render(template, root / "rs/words", kind="rs-pkg", in_monorepo=True)
     tool(root, "cargo", "add", "--package", "engine", "words")
     tool(root, "uv", "add", "--package", "tool", "core", "engine")
     tool(root / "ts/web", "bun", "add", "client", "engine")
     commit(root, "feat!: use each other")
     just(root, "release")
     just(root, "setup")  # Fails on a lock file that is behind.
-    just(root, "build")
+    just(root, "build", "py/tool", "rs/engine", "ts/web")
+    assert not (root / "dist/ts/client-0.2.0.tgz").exists()
     with ZipFile(root / "dist/py/tool-0.2.0-py3-none-any.whl") as wheel:
         metadata = wheel.read("tool-0.2.0.dist-info/METADATA").decode()
     needs = re.findall("Requires-Dist: (.*)\n", metadata)
@@ -118,12 +116,17 @@ def test_a_release_gives_every_project_its_version(
 
 
 @pytest.mark.parametrize(
-    "violation", VIOLATIONS, ids=lambda each: f"{each.example}: {each.command}: {each.says.strip()}"
+    ("name", "violation"),
+    [
+        pytest.param(name, violation, id=f"{name}: {violation.command}: {violation.says.strip()}")
+        for name, violations in VIOLATIONS.items()
+        for violation in violations
+    ],
 )
 def test_a_check_catches(
-    violation: Violation, example: Callable[[str], Path], tmp_path: Path
+    example: Callable[[str], Path], tmp_path: Path, name: str, violation: Violation
 ) -> None:
-    copy = clone(example(violation.example), tmp_path)
+    copy = clone(example(name), tmp_path)
     for path, text in violation.files.items():
         (copy / path).parent.mkdir(parents=True, exist_ok=True)
         (copy / path).write_text(text)
@@ -156,5 +159,5 @@ def test_every_hook_has_a_violation(example: Callable[[str], Path]) -> None:
         for hook in repo["hooks"]
         if hook.get("stages") != ["manual"]
     }
-    says = {violation.says for violation in VIOLATIONS}
+    says = {violation.says for violations in VIOLATIONS.values() for violation in violations}
     assert {hook for hook in hooks if f"hook id: {hook}\n" not in says} == set()

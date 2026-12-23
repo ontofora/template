@@ -1,8 +1,4 @@
-"""A violation for each check a project gets.
-
-Each is planted in its own copy of an example: unless it names another, a monorepo of Python and
-TypeScript, which has a project of every kind in those (`fill` in project.py).
-"""
+"""A violation for each check a project gets, each planted in its own copy of an example."""
 
 from dataclasses import dataclass, field
 
@@ -19,17 +15,11 @@ class Violation:
     """The files that plant it, by path."""
     plant: tuple[str, ...] = ()
     """The commands that plant it, after the files."""
-    example: str = "demo-mixed"
-    """The example to plant it in."""
 
 
-def hook(
-    name: str, files: dict[str, str], *plant: str, says: str = "", example: str = "demo-mixed"
-) -> Violation:
+def hook(name: str, files: dict[str, str], *plant: str, says: str = "") -> Violation:
     """Build a violation that a hook catches."""
-    return Violation(
-        f"prek run --all-files {name}", says or f"hook id: {name}\n", files, plant, example
-    )
+    return Violation(f"prek run --all-files {name}", says or f"hook id: {name}\n", files, plant)
 
 
 def history(says: str, message: str, text: str = "a\n") -> Violation:
@@ -63,172 +53,189 @@ NESTED = (
 LINES = '    console.log("never run");\n' * 30
 
 CRATE = "src/lib.rs"
-CRATE_DOC = "//! A.\n\n"
 RUST_BRANCHES = "".join(f"    if n > {each} {{\n        m += n;\n    }}\n" for each in range(16))
 
-
-def rust(
-    command: str, says: str, crate: str = "", files: dict[str, str] | None = None, *plant: str
-) -> Violation:
-    """Build a violation in the example of a crate, whose `src/lib.rs` becomes `crate`."""
-    library = {CRATE: CRATE_DOC + crate} if crate else {}
-    return Violation(command, says, library | (files or {}), plant, "demo-rs")
-
-
-CLIPPY = "prek run --all-files cargo-clippy"
-VIOLATIONS = [
-    hook("cargo-fmt", {CRATE: "//! A.\n  \n"}, example="demo-rs"),
-    hook("cargo-clippy", {CRATE: "//! A.\n\nfn unused() {}\n"}, example="demo-rs"),
-    rust(CLIPPY, "missing documentation", "pub fn a() {}\n"),
-    rust(CLIPPY, "unsafe", "/// A.\npub fn a() {\n    unsafe {}\n}\n"),
-    rust(
-        CLIPPY,
-        "cognitive complexity",
-        "/// A.\n#[must_use]\npub fn a(n: u8) -> u8 {\n    let mut m = 0;\n"
-        f"{RUST_BRANCHES}    m\n}}\n",
-    ),
-    hook("cargo-check", {}, "cargo add --quiet cfg-if", example="demo-rs"),
-    rust(CLIPPY, "--locked", "", None, "sed -i s/0.1.0/0.1.1/ Cargo.toml"),
-    hook("cargo-deny", {}, "cargo add --quiet webpki-roots", example="demo-rs"),
-    rust(
-        "just test",
-        "assertion `left == right` failed",
-        "",
-        {"tests/a.rs": "//! A.\n\n#[test]\nfn a() {\n    assert_eq!(1, 2);\n}\n"},
-    ),
-    rust(
-        "just test",
-        "Doc-tests",
-        "/// ```\n/// assert_eq!(1, 2);\n/// ```\npub fn greet() {}\n",
-        {"tests/greet.rs": "//! A.\n\n#[test]\nfn a() {\n    demo_rs::greet();\n}\n"},
-    ),
-    rust("just test", "TOTAL", "", {"tests/greet.rs": "//! A.\n"}),
-    rust("just build", "unresolved link", "//! [`Missing`]\n"),
-    rust(
-        "just mutate",
-        "below 80%",
-        "/// A.\n#[must_use]\npub fn greet(name: &str) -> String {\n    name.into()\n}\n",
-        {"tests/greet.rs": '//! A.\n\n#[test]\nfn a() {\n    let _ = demo_rs::greet("");\n}\n'},
-    ),
-    rust("just audit", "RUSTSEC", "", None, "cargo add --quiet time@=0.3.9"),
-    hook("check-toml", {"bad.toml": "a = \n"}),
-    hook("check-yaml", {"bad.yaml": "a: [\n"}),
-    hook("check-json", {"bad.json": "{\n"}),
-    hook("check-merge-conflict", {"a.txt": CONFLICT}),
-    hook("check-case-conflict", {"a.txt": "a\n", "A.txt": "a\n"}),
-    hook("check-executables-have-shebangs", {"run": "echo\n"}, "chmod +x run"),
-    hook("check-shebang-scripts-are-executable", {"run": "#!/bin/sh\necho\n"}),
-    hook("check-added-large-files", {"large.txt": "large\n" * 100_000}),
-    hook("betterleaks", {"a.txt": SECRET}),
-    hook("rumdl", {"a.md": "# A\n### B\n"}),
-    hook("typos", {"a.md": "# A\n\nTeh end.\n"}),
-    hook("just-fmt", {}, r"""sh -c 'printf "a:\n  echo\n" >> justfile'"""),
-    hook(
-        "arbitre",
-        {".github/workflows/a.yml": "on: push\njobs: {a: {runs-on: ubuntu-latest}}\n"},
-    ),
-    hook("uv-lock", {"py/new/pyproject.toml": '[project]\nname = "new"\nversion = "1"\n'}),
-    hook("ruff-check", {CORE: "import os\n"}),
-    hook("ruff-format", {CORE: f"{DOC}A = {{  }}\n"}),
-    hook("ty", {CORE: f'{DOC}A: int = "a"\n'}),
-    hook("tach", {CORE: f"{DOC}import fastapi\n\nA = fastapi\n"}),
-    hook("vulture", {CORE: f'{DOC}\ndef unused() -> None:\n    """A."""\n'}),
-    hook("complexipy", {CORE: COMPLEX}),
-    hook("hadolint", {"py/core/Dockerfile": "FROM python:latest\nRUN cd /tmp\n"}),
-    hook("bun-lock", {"ts/new/package.json": '{ "name": "new", "version": "1.0.0" }\n'}),
-    hook("bun-fmt", {CLIENT: "export const a = {  };\n"}),
-    hook("bun-lint", {CLIENT: "export const a = 1;\nif (a == a) {\n}\n"}),
-    hook("bun-lint", {CLIENT: NESTED}, says="max-depth"),
-    hook(
-        "bun-lint",
-        {
-            CLIENT: 'import { b } from "./b.ts";\n\nexport const a = (): unknown => b;\n',
-            "ts/client/src/b.ts": 'import { a } from "./index.ts";\n\n'
-            "export const b = (): unknown => a;\n",
-        },
-        says="no-cycle",
-    ),
-    hook("bun-lint", {CLIENT: "export const a = Bun.version;\n"}, says="no-restricted-globals"),
-    hook(
-        "bun-lint",
-        {CLIENT: 'import { string } from "fast-check";\n\nexport const a = string;\n'},
-        says="no-extraneous-dependencies",
-    ),
-    hook("bun-check", {CLIENT: 'export const a: number = "a";\n'}),
-    hook("knip", {"ts/client/src/unused.ts": "export const a = 1;\n"}),
-    Violation("git commit --allow-empty --message 'a new thing'", "hook id: conventional-commit\n"),
-    history("leaks found", "feat: a", SECRET),
-    history("UnconventionalCommitsError", "a new thing"),
-    history("UnmatchedCommitsError", "new: a type that cliff.toml does not have"),
-    Violation(
-        "just test",
-        "1 failed",
-        {"py/core/tests/test_a.py": "def test_a() -> None:\n    assert 1 == 2\n"},
-    ),
-    Violation(
-        "just test",
-        "Required test coverage of 95.0% not reached",
-        {CORE: "a = 1\n" * 20, "py/core/tests/test_a.py": "a = 1\n" * 1000},
-    ),
-    Violation("just test core", "Start with a path"),
-    Violation(
-        "just test",
-        "test_no_project_uses_a_service",
-        plant=("uv add --quiet --package core service",),
-    ),
-    Violation(
-        "just test",
-        "CycleError",
-        plant=("uv add --quiet --package core service", "uv add --quiet --package service core"),
-    ),
-    Violation(
-        "just test",
-        "(fail) planted",
-        {
-            "ts/client/tests/a.test.ts": 'import { expect, test } from "bun:test";\n\n'
-            'test("planted", () => {\n  expect(1).toBe(2);\n});\n'
-        },
-    ),
-    Violation(
-        "just test",
-        "| 3-32",
-        {
-            "ts/client/src/more.ts": "export function more(on: boolean): void {\n  if (on) {\n"
-            f"{LINES}  }}\n}}\n",
-            "ts/client/tests/more.test.ts": 'import { test } from "bun:test";\n'
-            'import { more } from "../src/more.ts";\n\ntest("more", () => more(false));\n',
-        },
-    ),
-    Violation(
-        "just mutate ts/client",
-        "under breaking threshold",
-        {
-            "ts/client/tests/index.test.ts": 'import { test } from "bun:test";\n'
-            'import { greet } from "../src/index.ts";\n\ntest("a", () => {\n  greet("a");\n});\n'
-        },
-    ),
-    Violation("just audit", "lodash", plant=("sh -c 'cd ts/client && bun add lodash@4.17.20'",)),
-    Violation(
-        "just mutate",
-        "below 80%",
-        {
-            "py/core/tests/test_core.py": "import core\n\n\n"
-            'def test_a() -> None:\n    core.greet("a", shout=False)\n'
-        },
-    ),
-    Violation(
-        "just build",
-        "page does not exist",
-        {"docs/site/index.md": "# Demo\n\n[a](missing.md)\n"},
-        example="demo-pkg",
-    ),
-    Violation("just audit", "jinja2", plant=("uv add --quiet --package service jinja2==3.1.2",)),
-    Violation(
-        "just build-docker",
-        "it does not start",
-        {
-            "py/service/src/service/app.py": "def main() -> None:\n"
-            '    raise SystemExit("it does not start")\n'
-        },
-    ),
-]
+VIOLATIONS = {
+    "demo-rs": [
+        hook("cargo-fmt", {CRATE: "//! A.\n  \n"}),
+        hook("cargo-clippy", {CRATE: "//! A.\n\nfn unused() {}\n"}),
+        hook("cargo-clippy", {CRATE: "//! A.\n\npub fn a() {}\n"}, says="missing documentation"),
+        hook(
+            "cargo-clippy",
+            {CRATE: "//! A.\n\n/// A.\npub fn a() {\n    unsafe {}\n}\n"},
+            says="unsafe",
+        ),
+        hook(
+            "cargo-clippy",
+            {
+                CRATE: "//! A.\n\n/// A.\n#[must_use]\npub fn a(n: u8) -> u8 {\n"
+                "    let mut m = 0;\n"
+                f"{RUST_BRANCHES}    m\n}}\n"
+            },
+            says="cognitive complexity",
+        ),
+        hook("cargo-clippy", {}, "sed -i s/0.1.0/0.1.1/ Cargo.toml", says="--locked"),
+        hook("cargo-check", {}, "cargo add --quiet cfg-if"),
+        hook("cargo-deny", {}, "cargo add --quiet webpki-roots"),
+        Violation(
+            "just test",
+            "assertion `left == right` failed",
+            {"tests/a.rs": "//! A.\n\n#[test]\nfn a() {\n    assert_eq!(1, 2);\n}\n"},
+        ),
+        Violation(
+            "just test",
+            "Doc-tests",
+            {
+                CRATE: "//! A.\n\n/// ```\n/// assert_eq!(1, 2);\n/// ```\npub fn greet() {}\n",
+                "tests/greet.rs": "//! A.\n\n#[test]\nfn a() {\n    demo_rs::greet();\n}\n",
+            },
+        ),
+        Violation("just test", "TOTAL", {"tests/greet.rs": "//! A.\n"}),
+        Violation("just build", "unresolved link", {CRATE: "//! A.\n\n//! [`Missing`]\n"}),
+        Violation(
+            "just mutate",
+            "below 80%",
+            {
+                CRATE: "//! A.\n\n/// A.\n#[must_use]\npub fn greet(name: &str) -> String {\n"
+                "    name.into()\n}\n",
+                "tests/greet.rs": "//! A.\n\n#[test]\nfn a() {\n"
+                '    let _ = demo_rs::greet("");\n}\n',
+            },
+        ),
+        Violation("just audit", "RUSTSEC", plant=("cargo add --quiet time@=0.3.9",)),
+    ],
+    "demo-pkg": [
+        Violation(
+            "just build",
+            "page does not exist",
+            {"docs/site/index.md": "# Demo\n\n[a](missing.md)\n"},
+        ),
+    ],
+    "demo-mixed": [
+        hook("check-toml", {"bad.toml": "a = \n"}),
+        hook("check-yaml", {"bad.yaml": "a: [\n"}),
+        hook("check-json", {"bad.json": "{\n"}),
+        hook("check-merge-conflict", {"a.txt": CONFLICT}),
+        hook("check-case-conflict", {"a.txt": "a\n", "A.txt": "a\n"}),
+        hook("check-executables-have-shebangs", {"run": "echo\n"}, "chmod +x run"),
+        hook("check-shebang-scripts-are-executable", {"run": "#!/bin/sh\necho\n"}),
+        hook("check-added-large-files", {"large.txt": "large\n" * 100_000}),
+        hook("betterleaks", {"a.txt": SECRET}),
+        hook("rumdl", {"a.md": "# A\n### B\n"}),
+        hook("typos", {"a.md": "# A\n\nTeh end.\n"}),
+        hook("just-fmt", {}, r"""sh -c 'printf "a:\n  echo\n" >> justfile'"""),
+        hook(
+            "arbitre",
+            {".github/workflows/a.yml": "on: push\njobs: {a: {runs-on: ubuntu-latest}}\n"},
+        ),
+        hook("uv-lock", {"py/new/pyproject.toml": '[project]\nname = "new"\nversion = "1"\n'}),
+        hook("ruff-check", {CORE: "import os\n"}),
+        hook("ruff-format", {CORE: f"{DOC}A = {{  }}\n"}),
+        hook("ty", {CORE: f'{DOC}A: int = "a"\n'}),
+        hook("tach", {CORE: f"{DOC}import fastapi\n\nA = fastapi\n"}),
+        hook("vulture", {CORE: f'{DOC}\ndef unused() -> None:\n    """A."""\n'}),
+        hook("complexipy", {CORE: COMPLEX}),
+        hook("hadolint", {"py/core/Dockerfile": "FROM python:latest\nRUN cd /tmp\n"}),
+        hook("bun-lock", {"ts/new/package.json": '{ "name": "new", "version": "1.0.0" }\n'}),
+        hook("bun-fmt", {CLIENT: "export const a = {  };\n"}),
+        hook("bun-lint", {CLIENT: "export const a = 1;\nif (a == a) {\n}\n"}),
+        hook("bun-lint", {CLIENT: NESTED}, says="max-depth"),
+        hook(
+            "bun-lint",
+            {
+                CLIENT: 'import { b } from "./b.ts";\n\nexport const a = (): unknown => b;\n',
+                "ts/client/src/b.ts": 'import { a } from "./index.ts";\n\n'
+                "export const b = (): unknown => a;\n",
+            },
+            says="no-cycle",
+        ),
+        hook("bun-lint", {CLIENT: "export const a = Bun.version;\n"}, says="no-restricted-globals"),
+        hook(
+            "bun-lint",
+            {CLIENT: 'import { string } from "fast-check";\n\nexport const a = string;\n'},
+            says="no-extraneous-dependencies",
+        ),
+        hook("bun-check", {CLIENT: 'export const a: number = "a";\n'}),
+        hook("knip", {"ts/client/src/unused.ts": "export const a = 1;\n"}),
+        Violation(
+            "git commit --allow-empty --message 'a new thing'", "hook id: conventional-commit\n"
+        ),
+        history("leaks found", "feat: a", SECRET),
+        history("UnconventionalCommitsError", "a new thing"),
+        history("UnmatchedCommitsError", "new: a type that cliff.toml does not have"),
+        Violation(
+            "just test",
+            "1 failed",
+            {"py/core/tests/test_a.py": "def test_a() -> None:\n    assert 1 == 2\n"},
+        ),
+        Violation(
+            "just test",
+            "Required test coverage of 95.0% not reached",
+            {CORE: "a = 1\n" * 20, "py/core/tests/test_a.py": "a = 1\n" * 1000},
+        ),
+        Violation("just test core", "Start with a path"),
+        Violation(
+            "just test",
+            "test_no_project_uses_a_service",
+            plant=("uv add --quiet --package core service",),
+        ),
+        Violation(
+            "just test",
+            "CycleError",
+            plant=(
+                "uv add --quiet --package core service",
+                "uv add --quiet --package service core",
+            ),
+        ),
+        Violation(
+            "just test",
+            "(fail) planted",
+            {
+                "ts/client/tests/a.test.ts": 'import { expect, test } from "bun:test";\n\n'
+                'test("planted", () => {\n  expect(1).toBe(2);\n});\n'
+            },
+        ),
+        Violation(
+            "just test",
+            "| 3-32",
+            {
+                "ts/client/src/more.ts": "export function more(on: boolean): void {\n  if (on) {\n"
+                f"{LINES}  }}\n}}\n",
+                "ts/client/tests/more.test.ts": 'import { test } from "bun:test";\n'
+                'import { more } from "../src/more.ts";\n\ntest("more", () => more(false));\n',
+            },
+        ),
+        Violation(
+            "just mutate ts/client",
+            "under breaking threshold",
+            {
+                "ts/client/tests/index.test.ts": 'import { test } from "bun:test";\n'
+                'import { greet } from "../src/index.ts";\n\n'
+                'test("a", () => {\n  greet("a");\n});\n'
+            },
+        ),
+        Violation(
+            "just audit", "lodash", plant=("sh -c 'cd ts/client && bun add lodash@4.17.20'",)
+        ),
+        Violation(
+            "just mutate",
+            "below 80%",
+            {
+                "py/core/tests/test_core.py": "import core\n\n\n"
+                'def test_a() -> None:\n    core.greet("a", shout=False)\n'
+            },
+        ),
+        Violation(
+            "just audit", "jinja2", plant=("uv add --quiet --package service jinja2==3.1.2",)
+        ),
+        Violation(
+            "just build-docker",
+            "it does not start",
+            {
+                "py/service/src/service/app.py": "def main() -> None:\n"
+                '    raise SystemExit("it does not start")\n'
+            },
+        ),
+    ],
+}
+"""By the example to plant them in; `demo-mixed` is a monorepo of Python and TypeScript."""

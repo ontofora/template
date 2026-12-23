@@ -1,9 +1,8 @@
-#% if 'monorepo' in here
+[% if 'monorepo' in here %]
 # https://docs.astral.sh/uv/concepts/projects/workspaces/
 [tool.uv.workspace]
 members = ["py/*"[= ', "rs/*/py"' if 'rs' in here else '' =]]
-
-#% else
+[% else %]
 [build-system]
 requires = ["uv_build>=0.13,<1"] # Up to 1: uv.lock does not hold it, so nothing would move a narrower bound.
 build-backend = "uv_build"
@@ -14,12 +13,12 @@ version = "0.1.0"
 description = "[= description =]"
 readme = "README.md"
 requires-python = ">=3.15"
-#% if 'py-pkg' in here
+[% if 'py-pkg' in here %]
 license = "MIT"
 license-files = ["LICENSE"]
 classifiers = ["Typing :: Typed"]
 dependencies = []
-#% elif 'py-cli' in here
+[% elif 'py-cli' in here %]
 license = "MIT"
 license-files = ["LICENSE"]
 dependencies = [
@@ -28,7 +27,7 @@ dependencies = [
 
 [project.scripts]
 "[= name =]" = "[= module =].cli:app"
-#% else
+[% elif 'py-api' in here %]
 classifiers = ["Private :: Do Not Upload"] # Its image is its release.
 dependencies = [
     "fastapi",
@@ -40,20 +39,21 @@ dependencies = [
 
 [project.scripts]
 "[= name =]" = "[= module =].app:main"
-#% endif
-#% if repository
+[% endif %]
+[% if repository %]
 
 [project.urls] # https://packaging.python.org/en/latest/specifications/well-known-project-urls/
 Source = "https://github.com/[= repository =]"
 Issues = "https://github.com/[= repository =]/issues"
 Changelog = "https://github.com/[= repository =]/blob/main/CHANGELOG.md"
-#% endif
 [% endif %]
+[% endif %]
+
 [dependency-groups] # Without versions: uv.lock holds them.
 dev = [
-#% if in_monorepo
+[% if in_monorepo %]
     # The monorepo's root brings pytest, mutmut and the other checks.
-#% else
+[% else %]
     "complexipy",
     "hypothesis",
     "mutmut",
@@ -64,14 +64,14 @@ dev = [
     "tach",
     "ty",
     "vulture",
-#% endif
-#% if 'rs' in here
+[% endif %]
+[% if 'rs' in here %]
     "maturin[zig]", # Builds the Python bindings of the crates.
-#% endif
-#% if 'pages' in here
+[% endif %]
+[% if 'pages' in here %]
     "zensical", # Builds docs/site.
-#% endif
-#% if 'py-api' in here
+[% endif %]
+[% if 'py-api' in here %]
     "httpx2", # FastAPI's TestClient, which the tests use, needs it.
-#% endif
+[% endif %]
 ]

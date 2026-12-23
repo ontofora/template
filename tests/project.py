@@ -4,23 +4,26 @@ import os
 import shutil
 import subprocess
 from pathlib import Path
+from typing import Any
 lazy from collections.abc import Sequence
 
 import copier
 
 HERE = Path(__file__).parents[1]
 
-LANGUAGES = ["py", "ts", "rs"]
-
-EXAMPLES = {
-    "demo-pkg": ("py-pkg", "pypi", "pages"),
-    "demo-cli": ("py-cli", "pypi"),
-    "demo-api": ("py-api", "ghcr"),
-    "demo-ts": ("ts-pkg", "npm"),
-    "demo-rs": ("rs-pkg", "crates-io"),
-    "demo-ws": ("monorepo", "pypi", "npm", "crates-io", "ghcr"),
+EXAMPLES: dict[str, dict[str, Any]] = {
+    "demo-pkg": {"kind": "py-pkg", "publish": ["pypi", "pages"]},
+    "demo-cli": {"kind": "py-cli", "publish": ["pypi"]},
+    "demo-api": {"kind": "py-api", "publish": ["ghcr"]},
+    "demo-ts": {"kind": "ts-pkg", "publish": ["npm"]},
+    "demo-rs": {"kind": "rs-pkg", "publish": ["crates-io"]},
+    "demo-ws": {
+        "kind": "monorepo",
+        "publish": ["pypi", "npm", "crates-io", "ghcr"],
+        "languages": ["py", "ts", "rs"],
+    },
 }
-"""A project of each kind, by name: the kind, and everywhere it can publish."""
+"""The answers that make a project of each kind, by its name: with everything it can have."""
 
 
 def isolate(folder: Path) -> None:
@@ -87,22 +90,15 @@ def release(template: Path, version: str) -> None:
     run(template, "git", "tag", version)
 
 
-def render(template: Path, into: Path, kind: str, *publish: str, **answers: object) -> Path:
-    """Render a project named after its folder; `answers` are to the other questions."""
-    answers = {
-        "kind": kind,
-        "name": into.name,
-        "description": "A demo.",
-        "publish": list(publish),
-        "repository": "example/demo",
-        "languages": LANGUAGES,
-    } | answers
+def render(template: Path, into: Path, **answers: object) -> Path:
+    """Render a project named after its folder."""
+    answers = {"name": into.name, "description": "A demo.", "repository": "example/demo"} | answers
     copier.run_copy(str(template), into, data=answers, defaults=True, quiet=True)
     return into
 
 
-def fill(template: Path, monorepo: Path, languages: Sequence[str] = LANGUAGES) -> None:
-    """Add a project of each kind to a monorepo."""
+def fill(template: Path, monorepo: Path, languages: Sequence[str]) -> None:
+    """Add a project of each kind in these languages to a monorepo."""
     for kind, path in (
         ("py-pkg", "py/core"),
         ("py-cli", "py/tool"),
@@ -112,12 +108,12 @@ def fill(template: Path, monorepo: Path, languages: Sequence[str] = LANGUAGES) -
     ):
         if path[:2] in languages:
             bindings = ["rs-py", "rs-wasm"] if kind == "rs-pkg" else []
-            render(template, monorepo / path, kind, in_monorepo=True, bindings=bindings)
+            render(template, monorepo / path, kind=kind, in_monorepo=True, bindings=bindings)
 
 
-def start(template: Path, into: Path, kind: str, *publish: str, **answers: object) -> Path:
+def start(template: Path, into: Path, **answers: object) -> Path:
     """Render a new project in a repository of its own, and commit it."""
-    render(template, into, kind, *publish, **answers)
+    render(template, into, **answers)
     run(into, "git", "init", "--quiet", "--initial-branch=main")
     commit(into, "feat: start")
     return into

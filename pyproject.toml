@@ -9,7 +9,8 @@ package = false
 [tool.pytest]
 strict = true
 pythonpath = ["tests"]
-tmp_path_retention_policy = "none"
+tmp_path_retention_policy = "failed" # "none" deletes the folders of a run beside this one.
+tmp_path_retention_count = "1"
 
 [dependency-groups]
 dev = [

@@ -5,8 +5,10 @@ source = .
 omit =
     .*/*
     [= 'py/*/' if 'monorepo' in here else '' =]mutants/*
-    [= 'py/*/' if 'monorepo' in here else '' =]tests/*[% if 'rs' in here %]
-    rs/*[% endif %]
+    [= 'py/*/' if 'monorepo' in here else '' =]tests/*
+[% if 'rs' in here %]
+    rs/*
+[% endif %]
 
 [report]
 fail_under = 95

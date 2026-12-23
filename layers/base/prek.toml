@@ -19,13 +19,15 @@ hooks = [
     { id = "check-added-large-files", args = ["--enforce-all"] },
 ]
 [% if 'docker' in here %]
+
 [[repos]]
 repo = "local" # Images: https://github.com/hadolint/hadolint#rules
 hooks = [
     { id = "hadolint", name = "hadolint", entry = "hadolint", language = "system", files = '(^|/)Dockerfile$' },
 ]
-[% endif -%]
+[% endif %]
 [% if 'py' in here %]
+
 [[repos]]
 repo = "local" # Python. `--locked` fails when uv.lock is behind.
 hooks = [
@@ -39,8 +41,9 @@ hooks = [
     { id = "vulture", name = "vulture", entry = "uv run --locked vulture --config vulture.toml", language = "system", files = '(^|/)src/.*\.py$', pass_filenames = false },
     { id = "complexipy", name = "complexipy", entry = "uv run --locked complexipy", language = "system", types = ["python"] },
 ]
-[% endif -%]
+[% endif %]
 [% if 'ts' in here %]
+
 [[repos]]
 repo = "local" # TypeScript.
 hooks = [
@@ -52,9 +55,10 @@ hooks = [
     { id = "bun-check", name = "bun check", entry = "bun check", language = "system", types_or = ["ts", "tsx", "javascript"], pass_filenames = false },
     { id = "knip", name = "knip", entry = "bun --bun knip", language = "system", files = '(\.[jt]sx?|(^|/)package\.json)$', pass_filenames = false },
 ]
-[% endif -%]
+[% endif %]
 [% if 'rs' in here %]
-[% set crates = '^rs/.*' if 'monorepo' in here else '' -%]
+[% set crates = '^rs/.*' if 'monorepo' in here else '' %]
+
 [[repos]]
 repo = "local" # Rust. `--locked` fails when Cargo.lock is behind. Only `check` finds an unused dependency: with `--all-targets`, cargo does not look.
 hooks = [
@@ -66,6 +70,7 @@ hooks = [
     { id = "cargo-deny", name = "cargo deny", entry = "cargo deny --locked check licenses bans sources", language = "system", files = '[= crates =](Cargo\.(toml|lock)|deny\.toml)$', pass_filenames = false },
 ]
 [% endif %]
+
 [[repos]]
 repo = "local"
 hooks = [

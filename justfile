@@ -22,7 +22,7 @@ check:
 test *args:
     uv run --locked pytest -n auto tests/test_render.py "$@"
 
-# Rendered projects at work: each passes its own checks, and each check catches its violation. Takes a minute, and docker
+# Rendered projects at work: each passes its own checks, and each check catches its violation. Takes a few minutes, and docker
 test-projects *args:
     uv run --locked pytest -n auto tests/test_projects.py "$@"
     # The images a later build of the same name replaced.

@@ -38,6 +38,7 @@ jobs:
           path: dist/
           if-no-files-found: ignore
 [% if 'ghcr' in here %]
+
   # The first push makes a private package: make it public once, in the package's settings.
   # https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry
   ghcr:
@@ -65,8 +66,9 @@ jobs:
           done
         env:
           TOKEN: ${{ github.token }}
-[% endif -%]
+[% endif %]
 [% if 'crates-io' in here %]
+
   # Without a stored token: crates.io trusts this workflow for a crate that exists. So once, for each
   # crate: `cargo publish` by hand, then name this repository, release.yml and the environment
   # `crates-io` as the trusted publisher. https://crates.io/docs/trusted-publishing
@@ -91,8 +93,9 @@ jobs:
       - run: cargo publish --locked --workspace --no-verify # `ci` verified them.
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-[% endif -%]
+[% endif %]
 [% if 'pypi' in here and 'rs' in here %]
+
   # The crates' Python bindings are compiled: `just build` made their wheels for Linux on x86-64, and
   # these are the others, each tested where it runs.
   wheels:
@@ -122,8 +125,9 @@ jobs:
           name: dist-${{ matrix.os }}
           path: dist/
           if-no-files-found: ignore
-[% endif -%]
+[% endif %]
 [% if 'pypi' in here %]
+
   # Without a stored token: on PyPI, name this repository, release.yml and the environment `pypi`
   # as the trusted publisher. https://docs.pypi.org/trusted-publishers/
   pypi:
@@ -142,8 +146,9 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           packages-dir: dist/py/
-[% endif -%]
+[% endif %]
 [% if 'npm' in here %]
+
   # Without a stored token: npm trusts this workflow for a package that exists. So once, for each package:
   # `npm publish` a placeholder by hand, then `npm trust github <package> --file release.yml --allow-publish`.
   # https://docs.npmjs.com/trusted-publishers
@@ -160,8 +165,9 @@ jobs:
           path: dist/
       # npm, as bun cannot prove where a package comes from: https://bun.com/docs/pm/cli/publish
       - run: for package in dist/ts/*.tgz; do npm publish "./$package" --access public; done
-[% endif -%]
+[% endif %]
 [% if 'pages' in here %]
+
   # In the repository's settings, set the source of Pages to GitHub Actions.
   # https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages
   pages:
@@ -182,6 +188,7 @@ jobs:
           path: dist/site/
       - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 [% endif %]
+
   notes: # Last, so that a release on GitHub is one that came out everywhere.
     needs: [= (['ci'] + publish) | join(', ') | regex_replace('^(.*)$', '[\\1]') =]
     runs-on: ubuntu-latest

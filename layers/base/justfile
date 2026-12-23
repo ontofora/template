@@ -7,10 +7,16 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 set script-interpreter := ["bash", "-euo", "pipefail"]
 
 # Installs the dependencies and the git hooks, after `mise install`
-setup:[% if 'rs' in here %]
-    cargo fetch ${CI:+--locked}[% endif %][% if 'py' in here %]
-    uv sync --all-packages ${CI:+--locked}[% endif %][% if 'ts' in here %]
-    bun install ${CI:+--frozen-lockfile}[% endif %]
+setup:
+[% if 'rs' in here %]
+    cargo fetch ${CI:+--locked}
+[% endif %]
+[% if 'py' in here %]
+    uv sync --all-packages ${CI:+--locked}
+[% endif %]
+[% if 'ts' in here %]
+    bun install ${CI:+--frozen-lockfile}
+[% endif %]
     prek install
 
 # Rewrites what a tool can fix, then checks
@@ -23,202 +29,65 @@ check *paths:
     git ls-files -z --cached --others --exclude-standard --error-unmatch -- "$@" | prek run --files0-from /dev/stdin
     @git grep --untracked -nE '(^|[^`])NOTE:' -- "$@" ':!justfile' || true
 
-[% if 'monorepo' in here -%]
-# The tests, and how much they cover. With a path, only the tests in it: `just test [= languages[0] =]/engine`
-[script]
-test *args:
-    case "${1:-}" in
-        "") for language in [= languages | sort | join(' ') =]; do just "test-$language"; done ;;
-        [= languages | map('regex_replace', '$', '/*') | join(' | ') =]) just "test-${1%%/*}" "$@" ;;
-        *) echo "Start with a path, as [= languages[0] =]/engine" && exit 1 ;;
-    esac
-[% else -%]
-# The tests, and how much they cover. With arguments, only the tests they pick
-[% endif -%]
-[% if 'rs' in here and 'monorepo' in here %]
-# A crate's tests, and those of its bindings
-[private]
-[script]
-test-rs *args:
-    [ -n "$(git ls-files 'rs/*.rs')" ] || exit 0 # cargo fails without a crate.[% if 'ts' in here %]
-    for manifest in $(git ls-files 'rs/*/wasm/package.json'); do
-        bun run --silent --cwd "$(dirname "$manifest")" prepare # bun does not see that the crate changed.
-    done[% endif %]
-    if [ $# -eq 0 ]; then
-        cargo llvm-cov --quiet --locked --workspace --fail-under-lines 95
-        cargo test --quiet --locked --workspace --doc
-        exit
-    fi
-    project=$(cut --delimiter=/ --fields=1,2 <<< "$1")
-    cargo test --quiet --locked --manifest-path "$project/Cargo.toml" "${@:2}"[% if 'py' in here %]
-    [ ! -d "$project/py" ] || just test-py "$project/py"[% endif %][% if 'ts' in here %]
-    [ ! -d "$project/wasm" ] || just test-ts "$project/wasm"[% endif %]
-[% elif 'rs' in here -%]
-[script]
-test *args:
-    if [ $# -gt 0 ]; then exec cargo test --locked "$@"; fi
-    cargo llvm-cov --locked --fail-under-lines 95
-    cargo test --locked --doc
-[% endif -%]
-[% if 'py' in here %][% if 'monorepo' in here %]
-[private]
-[% endif -%]
-test[= '-py' if 'monorepo' in here else '' =] *args:
-    uv run --locked pytest "${@:---cov}"
-[% endif -%]
-[% if 'ts' in here %][% if 'monorepo' in here %]
-[private]
-[% endif -%]
-test[= '-ts' if 'monorepo' in here else '' =] *args:
-    bun test[= ' --pass-with-no-tests' if 'monorepo' in here else '' =] "${@:---coverage}"
+[% if 'monorepo' in here %]
+[% include "layers/just/monorepo.just" %]
+[% elif 'py' in here %]
+[% include "layers/just/py.just" %]
+[% elif 'ts' in here %]
+[% include "layers/just/ts.just" %]
+[% elif 'rs' in here %]
+[% include "layers/just/rs.just" %]
 [% endif %]
-[% if 'rs-pkg' in here -%]
-# Whether a release can publish it, and its documentation, which docs.rs builds by itself
-[% else -%]
-# What a release publishes[= ', in dist/' if 'py-api' not in here else '' =][= ', and the images' if 'monorepo' in here else '' =]
-[% endif -%]
-[% if 'monorepo' in here -%]
-[script]
-build *projects:
-    [ $# -gt 0 ] || set -- $(just projects)
-    for project in "$@"; do
-        just "build-${project%%/*}" "$project"
-    done
-    just build-docker "$@"
-[% if 'py' in here %]
-[private]
-[script]
-build-py project:
-    cd "$1"
-    grep --quiet "Private :: Do Not Upload" pyproject.toml || uv build --out-dir "{{ justfile_directory() }}/dist/py" .
-[% endif %][% if 'ts' in here %]
-[private]
-[script]
-build-ts project:
-    cd "$1"
-    if jq --exit-status .private package.json > /dev/null; then exit; fi
-    bun build --library --outdir dist/lib
-    sed -i "s/workspace:\*/$(jq --raw-output .version package.json)/" dist/lib/package.json # A project it uses, at the version they share.
-    bun pm pack --cwd dist/lib --destination "{{ justfile_directory() }}/dist/ts"
-[% endif %][% if 'rs' in here %]
-# The crates, checked together as one may use another, and one's bindings
-[private]
-[script]
-build-rs project:
-    cargo publish --quiet --locked --workspace --dry-run --allow-dirty --no-verify # It would verify against the last release of another.
-    cargo doc --quiet --locked --workspace --no-deps --config 'build.warnings="deny"'[% if 'py' in here %]
-    if [ -d "$1/py" ]; then
-        uv run --locked maturin build --quiet --locked --release --sdist --zig --compatibility pypi --manifest-path "$1/py/Cargo.toml" --out dist/py
-    fi[% endif %][% if 'ts' in here %]
-    if [ -d "$1/wasm" ]; then
-        bun run --silent --cwd "$1/wasm" prepare
-        bun pm pack --cwd "$1/wasm" --destination "$PWD/dist/ts"
-    fi[% endif %]
-[% endif %]
-[private]
-projects:
-    @git ls-files ':(glob)py/*/pyproject.toml' ':(glob)ts/*/package.json' ':(glob)rs/*/Cargo.toml' | xargs --no-run-if-empty dirname
-[% elif 'docker' in here -%]
-build: build-docker
-[% elif 'py' in here -%]
-build:
-    uv build --out-dir dist/py[% if 'pages' in here %]
-    uv run --locked zensical build --clean --strict[% endif %]
-[% elif 'ts' in here -%]
-build:
-    bun build --library --outdir dist/lib
-    bun pm pack --cwd dist/lib --destination "$PWD/dist/ts"
-[% elif 'rs' in here -%]
-build:
-    cargo publish --locked --dry-run --allow-dirty
-    cargo doc --locked --no-deps --config 'build.warnings="deny"'
-[% endif -%]
 [% if 'docker' in here %]
-# Each Dockerfile's image, started until its HEALTHCHECK passes, then tagged `<project>:dev` after its label
-[private]
-[script]
-build-docker *projects:
-    git ls-files -- "$@" | { grep 'Dockerfile$' || true; } | while read -r file; do
-        (
-            image=$(docker build --quiet --file "$file" .) || { docker build --file "$file" .; exit 1; } # Again, to show why.
-            name=$(docker inspect --format '{{{{ .Config.Labels.project }}' "$image")
-            container=$(docker run --detach "$image")
-            trap 'docker rm --force "$container" > /dev/null' EXIT
-            while health=$(docker inspect --format '{{{{ .State.Health.Status }}' "$container"); [ "$health" = starting ]; do sleep 1; done
-            [ "$health" = healthy ] || { docker logs "$container"; exit 1; }
-            docker tag "$image" "$name:dev" # Not before: a second checkout's build would take the tag, and the image with it.
-            docker image prune --force --filter "label=project=$name" > /dev/null || true # The one that had the tag, unless another build is pruning too.
-        )
-    done
+
+[% include "layers/just/docker.just" %]
 [% endif %]
-# What CI runs on every change: all of these, and that each commit has no secret and a place in the changelog
+
+# What CI runs on every change: these, and that each commit has no secret and a place in the changelog
 ci: check && test build
     betterleaks git --redact --no-banner --log-level=warn .
     git-cliff --unreleased > /dev/null
 
-[% if 'monorepo' in here -%]
-# Whether the tests catch enough planted mistakes, in each project or in those named. Slow: CI runs it after a merge
-[script]
-mutate *projects:
-    [ $# -gt 0 ] || set -- $(just projects)
-    for project in "$@"; do
-        just "mutate-${project%%/*}" "$project"
-    done
-[% else -%]
-# Whether the tests catch enough planted mistakes. Slow: CI runs it after a merge
-[% endif -%]
-[% if 'py' in here %][% if 'monorepo' in here %]
-[private]
-[% endif -%]
-[script]
-[= 'mutate-py project' if 'monorepo' in here else 'mutate' =]:[% if 'monorepo' in here %]
-    cd "$1"[% endif %]
-    rm -rf mutants # A second run would trust results that a changed constant made wrong.
-    uv run --locked mutmut run
-    uv run --locked mutmut export-cicd-stats
-    uv run --locked mutmut results # Those the tests missed: `uv run mutmut show <name>` shows one.
-    jq --exit-status '.killed + .timeout >= 0.8 * .total or error("below 80%")' mutants/mutmut-cicd-stats.json > /dev/null
-[% endif %][% if 'ts' in here %][% if 'monorepo' in here %]
-[private]
-mutate-ts project:
-    PROJECT="$1" bun --bun stryker run --mutate "$1/src/**/*.ts"
-[% else -%]
-mutate:
-    bun --bun stryker run
-[% endif %][% endif %]
-[% if 'rs' in here %][% if 'monorepo' in here %][private]
-[% endif -%]
-[script]
-[= 'mutate-rs project' if 'monorepo' in here else 'mutate' =]:[% if 'monorepo' in here %]
-    cd "$1"[% endif %]
-    cargo mutants --output "[= '{{ justfile_directory() }}/' if 'monorepo' in here else '' =]target" || [ $? -le 3 ] # 2 and 3: some were missed, or ran too long.
-    jq --exit-status '.caught + .timeout >= 0.8 * (.total_mutants - .unviable) or error("below 80%")' "[= '{{ justfile_directory() }}/' if 'monorepo' in here else '' =]target/mutants.out/outcomes.json" > /dev/null
-
-[% endif -%]
 # No dependency with a known vulnerability. CI runs it every day
-audit:[% if 'py' in here %]
-    uv audit --locked --preview-features audit-command[% endif %][% if 'ts' in here %]
-    bun audit --audit-level=high[% endif %][% if 'rs' in here %]
-    [= '[ -z "$(git ls-files \'rs/*.rs\')" ] || ' if 'monorepo' in here else '' =]cargo deny --locked check advisories[% endif %]
+audit:
+[% if 'py' in here %]
+    uv audit --locked --preview-features audit-command
+[% endif %]
+[% if 'ts' in here %]
+    bun audit --audit-level=high
+[% endif %]
+[% if 'rs' in here %]
+    [= '[ -z "$(git ls-files \'rs/*.rs\')" ] || ' if 'monorepo' in here else '' =]cargo deny --locked check advisories
+[% endif %]
 
 # Writes the next version, read from the commits, into the changelog and the packages. `just release major` picks it
 [script]
 release bump="auto":
     git-cliff --bump "$1" --output CHANGELOG.md
-    version=$(git-cliff --bump "$1" --bumped-version | tr -d v)[% if 'rs' in here %]
-    sed -i "s/^version = .*/version = \"$version\"/" Cargo.toml[% if 'monorepo' in here %]
-    sed -i "s/version = \"[^\"]*\", path = /version = \"$version\", path = /" $(git ls-files 'rs/*Cargo.toml') Cargo.toml # A crate it uses, at the version they share.[% endif %]
-    cargo update --workspace[% endif %][% if 'monorepo' in here %][% if 'py' in here %]
+    version=$(git-cliff --bump "$1" --bumped-version | tr -d v)
+[% if 'rs' in here %]
+    sed -i "s/^version = .*/version = \"$version\"/" Cargo.toml
+[% if 'monorepo' in here %]
+    sed -i "s/version = \"[^\"]*\", path = /version = \"$version\", path = /" $(git ls-files 'rs/*Cargo.toml') Cargo.toml # A crate it uses, at the version they share.
+[% endif %]
+    cargo update --workspace
+[% endif %]
+[% if 'monorepo' in here and 'py' in here %]
     names=$(uv workspace list | paste --serial --delimiters '|')
     for manifest in $(git ls-files ':(glob)py/*/pyproject.toml'); do
         uv version --frozen --project "$(dirname "$manifest")" "$version"
         sed -i -E "s/^( +\"($names)(\[.*\])?)(==.*)?\"/\1==$version\"/" "$manifest" # A project it uses, at the version they share.
     done
-    uv lock[% endif %][% if 'ts' in here %]
+    uv lock
+[% elif 'py' in here %]
+    uv version "$version"
+[% endif %]
+[% if 'monorepo' in here and 'ts' in here %]
     for manifest in $(git ls-files ':(glob)ts/*/package.json' 'rs/*/wasm/package.json'); do
         (cd "$(dirname "$manifest")" && bun pm pkg set version="$version")
     done
-    bun install[% endif %][% else %][% if 'py' in here %]
-    uv version "$version"[% endif %][% if 'ts' in here %]
-    bun pm pkg set version="$version"[% endif %][% endif %]
+    bun install
+[% elif 'ts' in here %]
+    bun pm pkg set version="$version"
+[% endif %]
     echo "Commit and merge this, then tag that commit v$version and push the tag: that releases it."
