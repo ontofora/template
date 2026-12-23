@@ -15,7 +15,7 @@ The same [just](https://just.systems/man/en/) commands work in every project, an
 | When you doubt the dependencies | `just audit` | every day |
 | To release | `just release`, commit and merge it, then tag that commit `vX.Y.Z` | the tag publishes |
 
-A path narrows a command: `just check README.md`, `just test tests/test_a.py`, or in a monorepo `just build py/engine`. Without one, it covers everything.
+A path narrows a command: `just check README.md`, `just test tests/test_a.py`, or in a monorepo `just build py/engine`. Without one, it covers everything; only then does `just test` measure the coverage.
 
 ## Checks
 
@@ -38,6 +38,8 @@ For the rest, each language has its own tool:
 | Types | [ty](https://docs.astral.sh/ty/) | bun | cargo |
 | Dependencies: all declared, all used | [tach](https://docs.gauge.sh) | [knip](https://knip.dev) | cargo |
 | Dead code | [vulture](https://github.com/jendrikseipp/vulture) | knip | cargo |
+| No import in a circle | | bun | cargo, between crates |
+| Documentation of what is public | ruff | | cargo |
 | Complexity of a function, at most 15 | [complexipy](https://rohaquinlop.github.io/complexipy/) | bun | clippy |
 | Tests, covering 95% | [pytest](https://docs.pytest.org), of the branches | bun, of the lines and functions | [cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov), of the lines |
 | Tests of a rule over any input | [hypothesis](https://hypothesis.readthedocs.io) | [fast-check](https://fast-check.dev) | [proptest](https://proptest-rs.github.io/proptest/) |

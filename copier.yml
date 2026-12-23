@@ -63,14 +63,14 @@ languages:
   when: "[= kind == 'monorepo' =]"
 bindings:
   type: str
-  help: Which languages is it for, besides Rust? The monorepo needs Python or TypeScript for them
+  help: Which languages can use it too? The monorepo has to have Python, or TypeScript for JavaScript
   multiselect: true
   choices: {Python: rs-py, JavaScript through WebAssembly: rs-wasm}
   default: []
   when: "[= kind == 'rs-pkg' and in_monorepo =]"
 publish:
   type: str
-  help: Where does a release publish it?
+  help: Where does a release publish it, if anywhere?
   multiselect: true
   choices: "[= kinds[kind].publishes | to_json =]"
   default: []
@@ -78,7 +78,6 @@ publish:
 repository:
   type: str
   help: Its repository on GitHub, as owner/name
-  default: ""
   validator: "[% if not (repository | regex_search('^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$')) %]owner/name, which a package has to state[% endif %]"
   when: "[= 'ghcr' not in kinds[kind].publishes and (in_monorepo or publish | length > 0) =]"
 

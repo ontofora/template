@@ -5,6 +5,6 @@
 ## Use
 
 ```sh
-[= 'uv run' if not repository else 'uvx' =] [= name =] --help
+[= 'uv run' if repository is not defined else 'uvx' =] [= name =] --help
 ```
 [% include "layers/setup.md" %]

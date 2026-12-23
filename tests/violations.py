@@ -56,7 +56,7 @@ CRATE = "src/lib.rs"
 RUST_BRANCHES = "".join(f"    if n > {each} {{\n        m += n;\n    }}\n" for each in range(16))
 
 VIOLATIONS = {
-    "demo-rs": [
+    "rs-pkg": [
         hook("cargo-fmt", {CRATE: "//! A.\n  \n"}),
         hook("cargo-clippy", {CRATE: "//! A.\n\nfn unused() {}\n"}),
         hook("cargo-clippy", {CRATE: "//! A.\n\npub fn a() {}\n"}, says="missing documentation"),
@@ -87,10 +87,13 @@ VIOLATIONS = {
             "Doc-tests",
             {
                 CRATE: "//! A.\n\n/// ```\n/// assert_eq!(1, 2);\n/// ```\npub fn greet() {}\n",
-                "tests/greet.rs": "//! A.\n\n#[test]\nfn a() {\n    demo_rs::greet();\n}\n",
+                "tests/greet.rs": "//! A.\n\n#[test]\nfn a() {\n    rs_pkg::greet();\n}\n",
             },
         ),
         Violation("just test", "TOTAL", {"tests/greet.rs": "//! A.\n"}),
+        Violation("just test", "Readme", {"README.md": "# A\n\n```rust\nassert_eq!(1, 2);\n```\n"}),
+        Violation("just test tests/missing.rs", "no test target named"),
+        Violation("just test missing", "0 passed"),
         Violation("just build", "unresolved link", {CRATE: "//! A.\n\n//! [`Missing`]\n"}),
         Violation(
             "just mutate",
@@ -99,19 +102,32 @@ VIOLATIONS = {
                 CRATE: "//! A.\n\n/// A.\n#[must_use]\npub fn greet(name: &str) -> String {\n"
                 "    name.into()\n}\n",
                 "tests/greet.rs": "//! A.\n\n#[test]\nfn a() {\n"
-                '    let _ = demo_rs::greet("");\n}\n',
+                '    let _ = rs_pkg::greet("");\n}\n',
             },
         ),
         Violation("just audit", "RUSTSEC", plant=("cargo add --quiet time@=0.3.9",)),
     ],
-    "demo-pkg": [
+    "py-pkg": [
         Violation(
             "just build",
             "page does not exist",
             {"docs/site/index.md": "# Demo\n\n[a](missing.md)\n"},
         ),
     ],
-    "demo-mixed": [
+    "monorepo": [
+        Violation(
+            "just build-crates",
+            "couldn't read",  # As the file is not in the package.
+            {"rs/engine/a.txt": "a\n"},
+            ("""sed -i '$a const A: \\&str = include_str!("../a.txt");' rs/engine/src/lib.rs""",),
+        ),
+        Violation(  # The binding is built from the crate as it is now.
+            "just test rs/engine/wasm",
+            "error: expect(received)",
+            plant=("sed -i s/Hello/Bye/ rs/engine/src/lib.rs",),
+        ),
+    ],
+    "mixed": [
         hook("check-toml", {"bad.toml": "a = \n"}),
         hook("check-yaml", {"bad.yaml": "a: [\n"}),
         hook("check-json", {"bad.json": "{\n"}),
@@ -174,6 +190,7 @@ VIOLATIONS = {
             {CORE: "a = 1\n" * 20, "py/core/tests/test_a.py": "a = 1\n" * 1000},
         ),
         Violation("just test core", "Start with a path"),
+        Violation("just test py/core ts/missing", "did not match any test files"),
         Violation(
             "just test",
             "test_no_project_uses_a_service",
@@ -238,4 +255,4 @@ VIOLATIONS = {
         ),
     ],
 }
-"""By the example to plant them in; `demo-mixed` is a monorepo of Python and TypeScript."""
+"""By the example to plant them in; `mixed` is a monorepo of Python and TypeScript."""

@@ -33,9 +33,18 @@ def test_every_command_says_what_it_does(template: Path, tmp_path: Path, name: s
     assert [each for each, its in recipes.items() if not (its["private"] or its["doc"])] == []
 
 
+@pytest.mark.parametrize("kind", EXAMPLES)
+def test_a_project_that_publishes_nowhere_needs_no_repository(
+    template: Path, tmp_path: Path, kind: str
+) -> None:
+    answers = {"kind": kind, "name": "demo", "description": "A demo.", "languages": ["py"]}
+    copier.run_copy(str(template), tmp_path / "demo", data=answers, defaults=True, quiet=True)
+    assert "repository" not in (tmp_path / "demo/.copier-answers.yml").read_text()
+
+
 def test_projects_join_a_monorepo_and_change_no_other_file(template: Path, tmp_path: Path) -> None:
-    monorepo = start(template, tmp_path / "demo", **EXAMPLES["demo-ws"])
-    fill(template, monorepo, EXAMPLES["demo-ws"]["languages"])
+    monorepo = start(template, tmp_path / "demo", **EXAMPLES["monorepo"])
+    fill(template, monorepo, EXAMPLES["monorepo"]["languages"])
     assert run(monorepo, "git", "status", "--porcelain", "--untracked-files=no")[1] == ""
 
 
@@ -45,7 +54,7 @@ class Update:
     def __init__(self, template: Path, project: Path) -> None:
         """Start the package."""
         self.layers = template / "layers"
-        self.project = start(template, project, **EXAMPLES["demo-pkg"])
+        self.project = start(template, project, **EXAMPLES["py-pkg"])
 
     def run(self) -> str:
         """Commit the edits, release the template, update as Renovate does; return the diff."""

@@ -21,7 +21,7 @@ git add --all && git commit -m "feat: start" && just ci
 | `py-api` | a Python service with an HTTP API, in an image | `ghcr`, GitHub's registry of images |
 | `ts-pkg` | a TypeScript package, for other projects to import | `npm` |
 | `rs-pkg` | a Rust package, for other projects to use | `crates-io` |
-| `monorepo` | several of these in one repository, in one or more languages | all of them |
+| `monorepo` | several of these in one repository, in one or more languages | `pypi`, `npm`, `crates-io` and `ghcr` |
 
 - **Several packages that release together** are a [monorepo](docs/conventions.md#monorepos). So is a Rust package that Python or JavaScript can use too.
 - **Before the first release**, each registry has to trust the repository. The comments in `.github/workflows/release.yml` say how. npm and crates.io want a first version published by hand.
@@ -31,7 +31,7 @@ git add --all && git commit -m "feat: start" && just ci
 ## Change it later
 
 - **Add a project to a monorepo:** at its root, `uvx copier copy https://github.com/ontofora/template.git <language>/<name>`, as `py/engine`, answering yes to "in a monorepo". Then `just setup`.
-- **Publish it after all:** `uvx copier update --skip-answered --data 'publish=[pypi]'`.
+- **Change an answer**, to publish it after all or to add a language or a binding: `uvx copier update`, which asks again.
 - **Get the template's changes:** with the [Renovate app](https://github.com/apps/renovate) on the repository, each release of the template arrives as a pull request, merged with the project's own edits. Look for:
   - a new tool or dependency: the checks fail until you run `mise install && just setup` and commit the lock files;
   - conflict markers, where both changed a line: the checks fail on them;

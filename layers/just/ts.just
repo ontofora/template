@@ -1,4 +1,4 @@
-# The tests, and how much they cover. With arguments, only the tests they pick
+# The tests, and how much they cover. With arguments, only the tests they pick, without the coverage
 test *args:
     bun test "${@:---coverage}"
 

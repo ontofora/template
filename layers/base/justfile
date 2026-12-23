@@ -1,5 +1,5 @@
 # The project's commands: https://just.systems/man/en/
-# Paths after `fix` or `check` narrow it to those files, after `test` to the tests in them[= ', and after `build` or `mutate` to those projects' if 'monorepo' in here else '' =].
+# Paths after `fix` or `check` narrow it to the checks of those files, after `test` to the tests in them[= ', and after `build` or `mutate` to those projects' if 'monorepo' in here else '' =].
 
 set default-list
 set positional-arguments
@@ -17,16 +17,16 @@ setup:
 [% if 'ts' in here %]
     bun install ${CI:+--frozen-lockfile}
 [% endif %]
-    prek install
+    prek install --scope repo # In a worktree too: git keeps one set of hooks for all.
 
 # Rewrites what a tool can fix, then checks
 fix *paths:
-    -git ls-files -z --cached --others --exclude-standard --error-unmatch -- "$@" | prek run --stage manual --files0-from /dev/stdin
-    just check "$@"
+    -@git ls-files -z --cached --others --exclude-standard --error-unmatch -- "$@" | prek run -qq --stage manual --files0-from /dev/stdin
+    @just check "$@"
 
-# Every check in prek.toml, on what git does not ignore; then the notes that people left
+# Every check in prek.toml, on what git does not ignore: prints those that fail, and the notes that people left
 check *paths:
-    git ls-files -z --cached --others --exclude-standard --error-unmatch -- "$@" | prek run --files0-from /dev/stdin
+    @git ls-files -z --cached --others --exclude-standard --error-unmatch -- "$@" | prek run --quiet --files0-from /dev/stdin
     @git grep --untracked -nE '(^|[^`])NOTE:' -- "$@" ':!justfile' || true
 
 [% if 'monorepo' in here %]
@@ -43,7 +43,7 @@ check *paths:
 [% include "layers/just/docker.just" %]
 [% endif %]
 
-# What CI runs on every change: these, and that each commit has no secret and a place in the changelog
+# What CI runs on every change: `check`, `test` and `build`, and that each commit has no secret and a place in the changelog
 ci: check && test build
     betterleaks git --redact --no-banner --log-level=warn .
     git-cliff --unreleased > /dev/null
@@ -57,7 +57,7 @@ audit:
     bun audit --audit-level=high
 [% endif %]
 [% if 'rs' in here %]
-    [= '[ -z "$(git ls-files \'rs/*.rs\')" ] || ' if 'monorepo' in here else '' =]cargo deny --locked check advisories
+    [= 'just ' if 'monorepo' in here else '' =]cargo deny --locked check advisories
 [% endif %]
 
 # Writes the next version, read from the commits, into the changelog and the packages. `just release major` picks it

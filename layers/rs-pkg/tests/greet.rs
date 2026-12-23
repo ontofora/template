@@ -1,7 +1,8 @@
 //! What a user of the crate sees.
 
-use [= module =]::greet;
 use proptest::prelude::*;
+
+use [= module =]::greet;
 
 #[test]
 fn greets() {

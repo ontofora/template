@@ -12,5 +12,6 @@ build-docker *projects:
             [ "$health" = healthy ] || { docker logs "$container"; exit 1; }
             docker tag "$image" "$name:dev" # Not before: a second checkout's build would take the tag, and the image with it.
             docker image prune --force --filter "label=project=$name" > /dev/null || true # The one that had the tag, unless another build is pruning too.
+            echo "$name:dev is $image"
         )
     done

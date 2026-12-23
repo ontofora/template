@@ -40,7 +40,7 @@ dependencies = [
 [project.scripts]
 "[= name =]" = "[= module =].app:main"
 [% endif %]
-[% if repository %]
+[% if repository is defined %]
 
 [project.urls] # https://packaging.python.org/en/latest/specifications/well-known-project-urls/
 Source = "https://github.com/[= repository =]"

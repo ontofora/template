@@ -2,7 +2,7 @@
 
 ## Work on it
 
-With [mise](https://mise.jdx.dev) installed[= ', and a C compiler for Rust to link with' if 'rs' in here else '' =]:
+With [mise](https://mise.jdx.dev/getting-started.html) activated in your shell[= ', and a C compiler for Rust to link with' if 'rs' in here else '' =]:
 
 ```sh
 mise trust && mise install

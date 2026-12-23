@@ -12,16 +12,15 @@ requires-python = ">=3.15"
 license = "MIT"
 license-files = ["LICENSE"]
 classifiers = ["Typing :: Typed"]
-[% if repository %]
 
 [project.urls] # https://packaging.python.org/en/latest/specifications/well-known-project-urls/
 Source = "https://github.com/[= repository =]"
 Issues = "https://github.com/[= repository =]/issues"
 Changelog = "https://github.com/[= repository =]/blob/main/CHANGELOG.md"
-[% endif %]
 
 [tool.maturin]
 module-name = "[= module =]"
+include = [{ path = "[= module =].pyi", format = "sdist" }] # Else a wheel built from the sdist lacks the types.
 
 [tool.uv]
 cache-keys = [ # A change in any of these builds it again.

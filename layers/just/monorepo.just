@@ -1,11 +1,24 @@
-# The tests, and how much they cover. With a path, only the tests in it: `just test [= languages[0] =]/engine`
+# The tests, and how much they cover. With paths, only the tests in them, without the coverage: `just test [= languages[0] =]/engine`
 [script]
-test *args:
-    case "${1:-}" in
-        "") for language in [= languages | sort | join(' ') =]; do just "test-$language"; done ;;
-        [= languages | map('regex_replace', '$', '/*') | join(' | ') =]) just "test-${1%%/*}" "$@" ;;
-        *) echo "Start with a path, as [= languages[0] =]/engine" && exit 1 ;;
-    esac
+test *paths:
+    if [ $# -eq 0 ]; then
+        for language in [= languages | sort | join(' ') =]; do just "test-$language"; done
+    fi
+    for path in "$@"; do
+        case "$path" in
+[% if 'rs' in here and 'py' in here %]
+            rs/*/py | rs/*/py/*) just test-py "$path" ;;
+[% endif %]
+[% if 'rs' in here and 'ts' in here %]
+            rs/*/wasm | rs/*/wasm/*) just test-ts "$path" ;;
+[% endif %]
+            [= languages | map('regex_replace', '$', '/*') | join(' | ') =]) just "test-${path%%/*}" "$path" ;;
+[% if 'py' in here %]
+            tests*) just test-py "$path" ;;
+[% endif %]
+            *) echo "Start with a path, as [= languages[0] =]/engine: $path" && exit 1 ;;
+        esac
+    done
 [% if 'py' in here %]
 
 [private]
@@ -15,24 +28,30 @@ test-py *args:
 [% if 'ts' in here %]
 
 [private]
+[script]
 test-ts *args:
-    bun test --pass-with-no-tests "${@:---coverage}"
+[% if 'rs' in here %]
+    for manifest in $(git ls-files 'rs/*/wasm/package.json'); do
+        bun run --silent --cwd "$(dirname "$manifest")" prepare # bun does not see that a crate changed.
+    done
+[% endif %]
+    [ $# -gt 0 ] || set -- --coverage --pass-with-no-tests # Before the first project.
+    bun test "$@"
 [% endif %]
 [% if 'rs' in here %]
+
+# cargo, once there is a crate: without one it fails
+[private]
+@cargo *args:
+    [ -z "$(git ls-files 'rs/*.rs')" ] || cargo "$@"
 
 # A crate's tests, and those of its bindings
 [private]
 [script]
 test-rs *args:
-    [ -n "$(git ls-files 'rs/*.rs')" ] || exit 0 # cargo fails without a crate.
-[% if 'ts' in here %]
-    for manifest in $(git ls-files 'rs/*/wasm/package.json'); do
-        bun run --silent --cwd "$(dirname "$manifest")" prepare # bun does not see that the crate changed.
-    done
-[% endif %]
     if [ $# -eq 0 ]; then
-        cargo llvm-cov --quiet --locked --workspace --fail-under-lines 95
-        cargo test --quiet --locked --workspace --doc
+        just cargo llvm-cov --quiet --locked --workspace --fail-under-lines 95
+        just cargo test --quiet --locked --workspace --doc
         exit
     fi
     project=$(cut --delimiter=/ --fields=1,2 <<< "$1")
@@ -52,6 +71,9 @@ build *projects:
     for project in "$@"; do
         just "build-${project%%/*}" "$project"
     done
+[% if 'rs' in here %]
+    [[ " $* " != *" rs/"* ]] || just build-crates
+[% endif %]
     just build-docker "$@"
 [% if 'py' in here %]
 
@@ -74,21 +96,27 @@ build-ts project:
 [% endif %]
 [% if 'rs' in here %]
 
-# The crates, checked together as one may use another, and one's bindings
+# Whether a release can publish the crates, together as one may use another, and their documentation
+[private]
+[script]
+build-crates:
+    fresh=$(mktemp --directory) # In the same folder twice, cargo builds a crate against the first copy of another.
+    trap 'rm -rf "$fresh"' EXIT
+    cargo publish --quiet --locked --workspace --dry-run --allow-dirty --target-dir "$fresh"
+    cargo doc --quiet --locked --workspace --no-deps --config 'build.warnings="deny"'
+
+# A crate's bindings
 [private]
 [script]
 build-rs project:
-    cargo publish --quiet --locked --workspace --dry-run --allow-dirty --no-verify # It would verify against the last release of another.
-    cargo doc --quiet --locked --workspace --no-deps --config 'build.warnings="deny"'
 [% if 'py' in here %]
     if [ -d "$1/py" ]; then
-        uv run --locked maturin build --quiet --locked --release --sdist --zig --compatibility pypi --manifest-path "$1/py/Cargo.toml" --out dist/py
+        uv run --locked maturin build --quiet --locked --release --sdist --zig --manifest-path "$1/py/Cargo.toml" --out dist/py
     fi
 [% endif %]
 [% if 'ts' in here %]
     if [ -d "$1/wasm" ]; then
-        bun run --silent --cwd "$1/wasm" prepare
-        bun pm pack --cwd "$1/wasm" --destination "$PWD/dist/ts"
+        bun pm pack --cwd "$1/wasm" --destination "$PWD/dist/ts" # It runs `prepare`.
     fi
 [% endif %]
 [% endif %]

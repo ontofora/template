@@ -12,18 +12,19 @@ import copier
 HERE = Path(__file__).parents[1]
 
 EXAMPLES: dict[str, dict[str, Any]] = {
-    "demo-pkg": {"kind": "py-pkg", "publish": ["pypi", "pages"]},
-    "demo-cli": {"kind": "py-cli", "publish": ["pypi"]},
-    "demo-api": {"kind": "py-api", "publish": ["ghcr"]},
-    "demo-ts": {"kind": "ts-pkg", "publish": ["npm"]},
-    "demo-rs": {"kind": "rs-pkg", "publish": ["crates-io"]},
-    "demo-ws": {
-        "kind": "monorepo",
+    "py-pkg": {"publish": ["pypi", "pages"]},
+    "py-cli": {"publish": ["pypi"]},
+    "py-api": {"publish": ["ghcr"]},
+    "ts-pkg": {"publish": ["npm"]},
+    "rs-pkg": {"publish": ["crates-io"]},
+    "monorepo": {
         "publish": ["pypi", "npm", "crates-io", "ghcr"],
         "languages": ["py", "ts", "rs"],
     },
 }
-"""The answers that make a project of each kind, by its name: with everything it can have."""
+for kind, answers in EXAMPLES.items():
+    answers["kind"] = kind
+"""The answers that make a project of each kind, with everything it can have."""
 
 
 def isolate(folder: Path) -> None:

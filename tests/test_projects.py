@@ -19,7 +19,7 @@ from project import EXAMPLES, commit, copy_template, fill, render, run, start, t
 from violations import VIOLATIONS, Violation
 
 TOOLS = Path(gettempdir()) / "template-tools.lock"
-MIXED = EXAMPLES["demo-ws"] | {"languages": ["py", "ts"], "publish": ["pypi", "npm", "ghcr"]}
+MIXED = EXAMPLES["monorepo"] | {"languages": ["py", "ts"], "publish": ["pypi", "npm", "ghcr"]}
 """A monorepo without Rust, which is slow to build."""
 
 
@@ -55,7 +55,7 @@ def example(tmp_path_factory: pytest.TempPathFactory) -> Callable[[str], Path]:
         with FileLock(f"{shared}.lock"):
             if not done.exists():
                 template = copy_template(shared / "template")
-                answers = MIXED if name == "demo-mixed" else EXAMPLES[name]
+                answers = MIXED if name == "mixed" else EXAMPLES[name]
                 start(template, root, **answers)
                 fill(template, root, answers.get("languages", []))
                 ready(root)
@@ -80,11 +80,11 @@ def test_a_project_passes_its_own_checks(
     passes(example(name), tmp_path)
 
 
-@pytest.mark.parametrize("language", EXAMPLES["demo-ws"]["languages"])
+@pytest.mark.parametrize("language", EXAMPLES["monorepo"]["languages"])
 def test_an_empty_monorepo_passes_its_own_checks(
     template: Path, tmp_path: Path, language: str
 ) -> None:
-    root = start(template, tmp_path / "demo-empty", kind="monorepo", languages=[language])
+    root = start(template, tmp_path / "empty", kind="monorepo", languages=[language])
     passes(ready(root), tmp_path)
 
 
@@ -92,7 +92,7 @@ def test_a_release_gives_every_project_its_version(
     template: Path, example: Callable[[str], Path], tmp_path: Path
 ) -> None:
     """A project that uses another needs it at that version, in what it publishes too."""
-    root = clone(example("demo-ws"), tmp_path)
+    root = clone(example("monorepo"), tmp_path)
     run(root, "git", "tag", "v0.1.0")
     render(template, root / "ts/web", kind="ts-pkg", in_monorepo=True)
     render(template, root / "rs/words", kind="rs-pkg", in_monorepo=True)
@@ -108,7 +108,14 @@ def test_a_release_gives_every_project_its_version(
         metadata = wheel.read("tool-0.2.0.dist-info/METADATA").decode()
     needs = re.findall("Requires-Dist: (.*)\n", metadata)
     assert needs == ["core==0.2.0", "engine==0.2.0", "typer>=0.29"]
-    assert len(list((root / "dist/py").glob("engine-0.2.0-*.whl"))) == 1
+    (binding,) = (root / "dist/py").glob("engine-0.2.0-*.whl")
+    with ZipFile(binding) as wheel:
+        assert {"engine/__init__.pyi", "engine/py.typed"} <= set(wheel.namelist())
+    with tarfile.open(root / "dist/ts/engine-0.2.0.tgz") as package:
+        assert {"package/node.js", "package/dist/index_bg.wasm"} <= set(package.getnames())
+    use = 'import init, { greet } from "engine"; await init(); console.log(greet("Ada"));'
+    node = ("mise", "exec", "node@lts", "--", "node", "--input-type=module", "--eval", use)
+    assert "Hello, Ada." in run(root / "ts/web", *node)[1]
     with tarfile.open(root / "dist/ts/web-0.2.0.tgz") as package:
         manifest = package.extractfile("package/package.json")
         assert manifest is not None
@@ -139,7 +146,7 @@ def test_a_check_catches(
 
 
 def test_a_path_narrows_check_and_fix(example: Callable[[str], Path], tmp_path: Path) -> None:
-    copy = clone(example("demo-pkg"), tmp_path)
+    copy = clone(example("py-pkg"), tmp_path)
     ugly = "# A\n### B\n"
     (copy / "a b.md").write_text(ugly)  # Not staged, and with a space.
     (copy / "c.md").write_text(ugly)
@@ -151,8 +158,18 @@ def test_a_path_narrows_check_and_fix(example: Callable[[str], Path], tmp_path: 
     assert (copy / "c.md").read_text() == ugly
 
 
+def test_a_worktree_works_like_a_clone(example: Callable[[str], Path], tmp_path: Path) -> None:
+    copy = clone(example("ts-pkg"), tmp_path)
+    run(copy, "git", "worktree", "add", "--quiet", ".claude/worktrees/tree")
+    tree = copy / ".claude/worktrees/tree"
+    just(tree, "setup")
+    just(tree, "check")
+    (tree / "src/unused.ts").write_text("export const a = 1;\n")
+    just(copy, "check")  # Does not see what is in the worktree.
+
+
 def test_every_hook_has_a_violation(example: Callable[[str], Path]) -> None:
-    config = tomllib.loads((example("demo-ws") / "prek.toml").read_text())
+    config = tomllib.loads((example("monorepo") / "prek.toml").read_text())
     hooks = {
         hook["id"]
         for repo in config["repos"]

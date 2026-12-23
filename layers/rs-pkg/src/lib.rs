@@ -18,3 +18,7 @@ pub fn greet(name: &str, shout: bool) -> String {
         greeting
     }
 }
+
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct Readme; // So that `just test` runs the README's example.

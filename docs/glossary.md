@@ -5,11 +5,11 @@ The words of this template, in its documents, its questions and its code.
 ## The template
 
 **Kind**:
-What a **project** is, such as a Python package: the one thing a person picks.
+What a **project** is, such as a Python package: the first thing the template asks.
 _Avoid_: type, template, flavour
 
 **Layer**:
-The part of the template that one choice adds to a **project**: its **kind**, a language, a tool or a place to publish. People pick a kind; the layers follow.
+The files that one answer adds to a **project**: for its **kind**, a language, a tool or a place to publish. People answer; the layers follow.
 _Avoid_: module, feature, component
 
 **Example**:
@@ -30,7 +30,7 @@ The little code and test a new **project** starts with, there to be replaced. Up
 
 **Monorepo**:
 One repository of several **projects** that change and release together, under one version.
-_Avoid_: workspace (what uv, bun and cargo call their part in it, and what `meta` calls several repositories)
+_Avoid_: workspace (what uv, bun and cargo call their part in it)
 
 **Binding**:
 A thin crate that lets another language use a crate. It converts; the crate does the work.

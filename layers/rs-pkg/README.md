@@ -11,7 +11,7 @@ cargo add [= name =]
 ```rust
 use [= module =]::greet;
 
-greet("Ada", false); // "Hello, Ada."
+assert_eq!(greet("Ada", false), "Hello, Ada.");
 ```
 [% if bindings %]
 

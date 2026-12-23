@@ -25,9 +25,6 @@ test *args:
 # Rendered projects at work: each passes its own checks, and each check catches its violation. Takes a few minutes, and docker
 test-projects *args:
     uv run --locked pytest -n auto tests/test_projects.py "$@"
-    # The images a later build of the same name replaced.
-    docker image prune --force --filter label=project=demo-api
-    docker image prune --force --filter label=project=service
 
 # An example of each project, written into a folder to look at
 render folder="renders":

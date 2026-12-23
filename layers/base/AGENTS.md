@@ -6,9 +6,9 @@
 - A new clone or worktree first needs `mise install && just setup`. Where `just` is not found, put `mise exec --` before a command, `git commit` too.
 - `just` lists the commands. `just fix` rewrites, `just check` only reads, and `just ci` is what CI runs.
 - `just check` lists every `NOTE:`, which a person left. Resolve one when it concerns your change, then delete it; never write one.
-- Suppress a rule on its own line, with the reason.
+- Where a rule does not fit, suppress it on that line alone, with the reason.
 - A commit message is a [Conventional Commit](https://www.conventionalcommits.org): the changelog and the next version come from it.
-- `mise.toml` and the manifests name tools without versions; the lock files hold them. What the project itself depends on keeps the range that adding it writes, as whoever installs it does not get the lock.
+- `mise.toml` and the manifests name what they need without versions; the lock files hold them. Only what a published package depends on keeps the range that adding it writes, as whoever installs it does not get the lock.
 [% if 'monorepo' in here %]
 
 ## Monorepo

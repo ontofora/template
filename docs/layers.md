@@ -13,7 +13,7 @@ A project is made of layers: `base`, its kind, the kind's languages and tools, a
 Each file belongs to one layer. What another layer adds to it stands in that file, behind `[% if '<layer>' in here %]`: `git grep "'docker' in here"` shows all of them. So a layer that only adds to other files, such as `docker`, has no folder.
 
 - `[% if %]` and `[% endif %]` stand on lines of their own, which leave nothing behind. The blank line that sets a part apart stands inside it, at its start.
-- A layer's part of a file goes above what every project has, never at the end: projects add their own there, and an update would conflict.
+- Projects add their own lines at the end of a file. So a layer's lines go above the common ones: at the end, an update would conflict.
 - The commands that differ by language are in `layers/just/`: a file per language for a project of its own, and one for a monorepo.
 
 ## Make a change
@@ -33,7 +33,7 @@ Add one when a first project needs it.
 2. Its files in `layers/<kind>/`, and a link in `render/`. Its manifest is a link too, to its language's in `layers/`: what only this kind needs goes in there.
 3. In `tests/project.py`, an example and a project in `fill`. A row in the README.
 
-Its first project in a new language also brings that language's layer:
+The first kind in a new language also needs a layer for that language:
 
 1. Its settings in `layers/<language>/`, a link in `render/`, and a choice in `languages` in `copier.yml`.
 2. Its commands in `layers/just/`, and its part of what `git grep "'rs' in here"` shows.
@@ -46,7 +46,7 @@ For what a project of any kind may have, such as a tool.
 
 1. The question in `copier.yml`, with a default that changes nothing, and its layer in `here`.
 2. Its part of the files in `layers/base/`. If it has files of its own, `layers/<layer>/` and a link in `render/`.
-3. Its answer in the example `demo-ws` in `tests/project.py`, and a violation for each check it brings.
+3. Its answer in the example `monorepo` in `tests/project.py`, and a violation for each check it brings.
 
 ## Names that stay
 
