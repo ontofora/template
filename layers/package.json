@@ -1,5 +1,5 @@
 {
-[%- if 'workspace' in here %]
+[%- if 'monorepo' in here %]
   "private": true,
   "workspaces": ["ts/*"]
 [%- else %]
@@ -10,7 +10,7 @@
   "type": "module",
   "exports": "./src/index.ts"
 [%- endif %]
-[%- if not in_workspace %],
+[%- if not in_monorepo %],
   "devDependencies": {
     "@stryker-mutator/core": "latest",
     "@types/bun": "latest",

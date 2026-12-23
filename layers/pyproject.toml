@@ -1,4 +1,4 @@
-#% if 'workspace' in here
+#% if 'monorepo' in here
 # https://docs.astral.sh/uv/concepts/projects/workspaces/
 [tool.uv.workspace]
 members = ["py/*"]
@@ -43,8 +43,8 @@ dependencies = [
 [% endif %]
 [dependency-groups] # Without versions: uv.lock holds them.
 dev = [
-#% if in_workspace
-    # The workspace's root brings pytest, mutmut and the other checks.
+#% if in_monorepo
+    # The monorepo's root brings pytest, mutmut and the other checks.
 #% else
     "complexipy",
     "hypothesis",

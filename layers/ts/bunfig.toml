@@ -16,3 +16,5 @@ perf = "error"
 
 [lint.rules]
 complexity = ["error", 15]
+max-depth = ["error", 4]
+"import/no-cycle" = "error"

@@ -14,7 +14,7 @@ EXAMPLES = {
     "demo-cli": ("py-cli", "pypi"),
     "demo-api": ("py-api", "ghcr"),
     "demo-ts": ("ts-pkg", "npm"),
-    "demo-ws": ("workspace", "pypi", "npm", "ghcr"),
+    "demo-ws": ("monorepo", "pypi", "npm", "ghcr"),
 }
 """A project of each kind, by name: the kind, and everywhere it can publish."""
 
@@ -89,7 +89,7 @@ def render(
     kind: str,
     *publish: str,
     languages: tuple[str, ...] = ("py", "ts"),
-    in_workspace: bool = False,
+    in_monorepo: bool = False,
 ) -> Path:
     """Render a project named after its folder."""
     answers = {
@@ -98,21 +98,21 @@ def render(
         "publish": list(publish),
         "name": into.name,
         "description": "A demo.",
-        "in_workspace": in_workspace,
+        "in_monorepo": in_monorepo,
     }
     copier.run_copy(str(template), into, data=answers, defaults=True, quiet=True)
     return into
 
 
-def fill(template: Path, workspace: Path) -> None:
-    """Add a project of each kind to a workspace."""
+def fill(template: Path, monorepo: Path) -> None:
+    """Add a project of each kind to a monorepo."""
     for kind, path in (
         ("py-pkg", "py/core"),
         ("py-cli", "py/tool"),
         ("py-api", "py/service"),
         ("ts-pkg", "ts/client"),
     ):
-        render(template, workspace / path, kind, in_workspace=True)
+        render(template, monorepo / path, kind, in_monorepo=True)
 
 
 def start(

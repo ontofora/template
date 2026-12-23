@@ -10,7 +10,7 @@ The same [just](https://just.systems/man/en/) commands work in every project, an
 | --- | --- | --- |
 | After cloning | `just setup` | |
 | While working | `just fix`, `just test` | |
-| Before pushing | `just ci`: `check`, `history`, `test` and `build` | on every pull request and merge |
+| Before pushing | `just ci`: `check`, `test`, `build`, and a look at every commit | on every pull request and merge |
 | When you doubt the tests | `just mutate` | after every merge |
 | When you doubt the dependencies | `just audit` | every day |
 | To release | `just release`, commit and merge it, then tag that commit `vX.Y.Z` | the tag publishes |
@@ -49,8 +49,17 @@ A manifest (`mise.toml`, `pyproject.toml`, `package.json`) names the tools and d
 
 Nothing younger than seven days gets in, as a compromised release is usually found by then.
 
-## Workspaces
+## Monorepos
 
-A workspace is one repository with several projects, which change and release together: they share one version and one tag. The root holds the checks, their settings and a lock file for each language. A project has its own source, tests and dependencies, in the folder of its language: `py/engine`, `ts/client`.
+A monorepo is one repository with several projects that change and release together: one version, one tag.
+
+| At the root | Holds |
+| --- | --- |
+| `py/<name>/` | a Python project, with its own source, tests and dependencies |
+| `ts/<name>/` | a TypeScript project, likewise |
+| `uv.lock`, `bun.lock` | the versions of all Python projects, and of all TypeScript projects |
+| everything else | the checks and their settings, for all projects |
+
+The languages do not mix: uv sees only `py/`, bun only `ts/`. The commands bring them together, as `just test` runs the tests of both.
 
 Projects that release on their own are better off in their own repositories.

@@ -21,11 +21,11 @@ kinds: # `when: false`: never asked, but computed for the questions and files be
   type: yaml
   when: false
   default: |
-    py-pkg: {is: "a Python package", layers: [py], publishes: [pypi]}
-    py-cli: {is: "a Python command", layers: [py], publishes: [pypi]}
-    py-api: {is: "a Python service, in an image", layers: [py, docker], publishes: [ghcr]}
-    ts-pkg: {is: "a TypeScript package", layers: [ts], publishes: [npm]}
-    workspace: {is: "several projects in one repository", layers: [docker], publishes: [pypi, npm, ghcr]}
+    py-pkg: {is: "a Python package, for other projects to import", layers: [py], publishes: [pypi]}
+    py-cli: {is: "a Python command, for the terminal", layers: [py], publishes: [pypi]}
+    py-api: {is: "a Python service with an HTTP API, in an image", layers: [py, docker], publishes: [ghcr]}
+    ts-pkg: {is: "a TypeScript package, for other projects to import", layers: [ts], publishes: [npm]}
+    monorepo: {is: "several of these in one repository, in Python, TypeScript or both", layers: [docker], publishes: [pypi, npm, ghcr]}
 
 kind:
   type: str
@@ -42,25 +42,25 @@ description:
   type: str
   help: One sentence on what it does
   validator: "[% if not description or '\"' in description %]one sentence, no double quotes[% endif %]"
-in_workspace:
+in_monorepo:
   type: bool
-  help: Is it a new project in a workspace?
+  help: Is it a new project in a monorepo?
   default: false
-  when: "[= kind != 'workspace' =]"
+  when: "[= kind != 'monorepo' =]"
 languages:
   type: str
   help: Which languages will its projects have?
   multiselect: true
   choices: {Python: py, TypeScript: ts}
   validator: "[% if not languages %]pick at least one[% endif %]"
-  when: "[= kind == 'workspace' =]"
+  when: "[= kind == 'monorepo' =]"
 publish:
   type: str
   help: Where does a release publish it?
   multiselect: true
   choices: "[= kinds[kind].publishes | to_json =]"
   default: []
-  when: "[= not in_workspace =]" # The workspace's root publishes for its projects.
+  when: "[= not in_monorepo =]" # The monorepo's root publishes for its projects.
 
 # The name as Python writes it in an import: `my-service` is imported as `my_service`.
 module:
@@ -68,14 +68,14 @@ module:
   when: false
   default: "[= name | replace('-', '_') =]"
 
-# Every layer that writes in this project: a file asks `if 'docker' in here`. In a workspace the root
+# Every layer that writes in this project: a file asks `if 'docker' in here`. In a monorepo the root
 # has the others.
 here:
   type: yaml
   when: false
   default: |
-    #% if in_workspace
+    #% if in_monorepo
     [= [kind] | to_json =]
     #% else
-    [= (['base', kind] + kinds[kind].layers + publish + (languages if kind == 'workspace' else [])) | to_json =]
+    [= (['base', kind] + kinds[kind].layers + publish + (languages if kind == 'monorepo' else [])) | to_json =]
     #% endif

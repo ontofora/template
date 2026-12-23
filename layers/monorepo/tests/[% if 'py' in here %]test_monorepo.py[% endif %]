@@ -1,4 +1,4 @@
-"""How the workspace's projects may depend on each other."""
+"""How the monorepo's projects may depend on each other."""
 
 import tomllib
 from graphlib import TopologicalSorter

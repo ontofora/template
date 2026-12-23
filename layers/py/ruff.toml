@@ -1,6 +1,6 @@
 # Every rule, but for the few below: https://docs.astral.sh/ruff/rules/
 line-length = 100
-target-version = "py315" # A workspace's root has no requires-python for ruff to read.
+target-version = "py315" # A monorepo's root has no requires-python for ruff to read.
 src = ["src", "py/*/src"]
 
 [lint]

@@ -1,6 +1,6 @@
 """A violation for each check a project gets.
 
-Each is planted in a workspace of its own that has a package, `core`, and a service, `service`.
+Each is planted in a monorepo of its own that has a package, `core`, and a service, `service`.
 """
 
 from dataclasses import dataclass, field
@@ -20,15 +20,16 @@ class Violation:
     """The commands that plant it, after the files."""
 
 
-def hook(name: str, files: dict[str, str], *plant: str) -> Violation:
+def hook(name: str, files: dict[str, str], *plant: str, says: str = "") -> Violation:
     """Build a violation that a hook catches."""
-    return Violation(f"prek run --all-files {name}", f"hook id: {name}\n", files, plant)
+    return Violation(f"prek run --all-files {name}", says or f"hook id: {name}\n", files, plant)
 
 
 def history(says: str, message: str, text: str = "a\n") -> Violation:
-    """Build a commit that `just history` catches."""
+    """Build a commit that `just ci` catches, though a later one takes its file away."""
     commit = f"git commit --quiet --no-verify --message '{message}'"
-    return Violation("just history", says, {"a.txt": text}, ("git add --all", commit))
+    remove = "git rm --quiet a.txt", "git commit --quiet --no-verify --message 'fix: a'"
+    return Violation("just ci", says, {"a.txt": text}, ("git add --all", commit, *remove))
 
 
 # Built here, so no scanner takes this file for a leak.
@@ -45,6 +46,13 @@ def a(value: int) -> int:
 '''
 
 CLIENT = "ts/client/src/index.ts"
+NESTED = (
+    "export function a(n: number): number {\n"
+    + "".join(f"{'  ' * (depth + 1)}if (n > {depth}) {{\n" for depth in range(6))
+    + "return 1;\n"
+    + "}\n" * 6
+    + "return 0;\n}\n"
+)
 LINES = '    console.log("never run");\n' * 30
 
 VIOLATIONS = [
@@ -75,6 +83,16 @@ VIOLATIONS = [
     hook("bun-lock", {"ts/new/package.json": '{ "name": "new", "version": "1.0.0" }\n'}),
     hook("bun-fmt", {CLIENT: "export const a = {  };\n"}),
     hook("bun-lint", {CLIENT: "export const a = 1;\nif (a == a) {\n}\n"}),
+    hook("bun-lint", {CLIENT: NESTED}, says="max-depth"),
+    hook(
+        "bun-lint",
+        {
+            CLIENT: 'import { b } from "./b.ts";\n\nexport const a = (): unknown => b;\n',
+            "ts/client/src/b.ts": 'import { a } from "./index.ts";\n\n'
+            "export const b = (): unknown => a;\n",
+        },
+        says="no-cycle",
+    ),
     hook("bun-check", {CLIENT: 'export const a: number = "a";\n'}),
     hook("knip", {"ts/client/src/unused.ts": "export const a = 1;\n"}),
     Violation("git commit --allow-empty --message 'a new thing'", "hook id: conventional-commit\n"),

@@ -36,8 +36,8 @@ def clone(project: Path, into: Path) -> Path:
 
 
 @pytest.fixture(scope="session")
-def workspace(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """A workspace with a package and a service, which the test processes share."""
+def monorepo(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """A monorepo with a package and a service, which the test processes share."""
     shared = tmp_path_factory.getbasetemp().parent / "shared"
     with FileLock(f"{shared}.lock"):
         root, done = shared / "demo-ws", shared / "done"
@@ -64,20 +64,20 @@ def test_a_project_passes_its_own_checks(template: Path, tmp_path: Path, name: s
 
 
 @pytest.mark.parametrize("language", ["py", "ts"])
-def test_an_empty_workspace_passes_its_own_checks(
+def test_an_empty_monorepo_passes_its_own_checks(
     template: Path, tmp_path: Path, language: str
 ) -> None:
-    root = start(template, tmp_path / "demo-empty", "workspace", languages=(language,))
+    root = start(template, tmp_path / "demo-empty", "monorepo", languages=(language,))
     passes(ready(root), tmp_path)
 
 
-def test_a_workspace_with_projects_passes_its_own_checks(workspace: Path, tmp_path: Path) -> None:
-    passes(workspace, tmp_path)
+def test_a_monorepo_with_projects_passes_its_own_checks(monorepo: Path, tmp_path: Path) -> None:
+    passes(monorepo, tmp_path)
 
 
 @pytest.mark.parametrize("violation", VIOLATIONS, ids=lambda each: each.says.strip())
-def test_a_check_catches(violation: Violation, workspace: Path, tmp_path: Path) -> None:
-    copy = clone(workspace, tmp_path)
+def test_a_check_catches(violation: Violation, monorepo: Path, tmp_path: Path) -> None:
+    copy = clone(monorepo, tmp_path)
     for path, text in violation.files.items():
         (copy / path).parent.mkdir(parents=True, exist_ok=True)
         (copy / path).write_text(text)
@@ -89,8 +89,8 @@ def test_a_check_catches(violation: Violation, workspace: Path, tmp_path: Path) 
     assert status != 0
 
 
-def test_every_hook_has_a_violation(workspace: Path) -> None:
-    config = tomllib.loads((workspace / "prek.toml").read_text())
+def test_every_hook_has_a_violation(monorepo: Path) -> None:
+    config = tomllib.loads((monorepo / "prek.toml").read_text())
     hooks = {hook["id"] for repo in config["repos"] for hook in repo["hooks"]}
     says = {violation.says for violation in VIOLATIONS}
     assert {hook for hook in hooks if f"hook id: {hook}\n" not in says} == set()

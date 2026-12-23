@@ -1,4 +1,4 @@
-[% if not in_workspace %]
+[% if not in_monorepo %]
 ## Work on it
 
 With [mise](https://mise.jdx.dev) installed:
