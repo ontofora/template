@@ -12,6 +12,7 @@ prek = "latest"
 git-cliff = "latest"
 betterleaks = "latest"
 rumdl = "latest"
+typos = "latest"
 shellcheck = "latest" # arbitre runs it on the scripts in workflows.
 "github:jdx/arbitre" = "latest"
 #% if 'docker' in here

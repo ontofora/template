@@ -4,6 +4,7 @@
 
 - People own every merge.
 - `just` lists the commands. `just fix` rewrites, `just check` only reads, and `just ci` is what CI runs.
+- `just check` lists every `NOTE:`, which a person left. Resolve one when it concerns your change, then delete it; never write one.
 - Suppress a rule on its own line, with the reason.
 - A commit message is a [Conventional Commit](https://www.conventionalcommits.org): the changelog and the next version come from it.
 - `mise.toml` and the manifests name tools without versions; the lock files hold them.
@@ -18,8 +19,7 @@
 ## Python
 
 - uv runs everything (`uv run`, `uv add`), never pip.
-- ruff formats and lints, ty checks types, complexipy caps how complex a function is, and tach holds imports to the dependencies declared. pytest covers at least 95% of the branches.
-- The tests catch at least 80% of the mistakes mutmut plants: `just mutate`, then `uv run mutmut browse` in the project.
+- The tests cover at least 95% of the branches, and catch at least 80% of the mistakes mutmut plants (`just mutate`). Where a rule holds for any input, test it with hypothesis.
 [% endif -%]
 [% if 'ws-uv' in here %]
 ## Workspace

@@ -1,4 +1,5 @@
-name: nightly
+# Every day: a vulnerability becomes known without a change here.
+name: audit
 
 on:
   schedule:
@@ -15,9 +16,9 @@ env:
   MISE_LOCKED: "1"
 
 jobs:
-  nightly:
+  audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
@@ -26,4 +27,4 @@ jobs:
           persist-credentials: false
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       - run: just setup
-      - run: just nightly
+      - run: just audit

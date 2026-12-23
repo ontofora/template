@@ -52,10 +52,10 @@ def workspace(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 def passes(project: Path, into: Path) -> None:
-    """Run what CI runs, now and at night, which leaves nothing behind."""
+    """Run what CI runs, which leaves nothing behind."""
     copy = clone(project, into)
-    just(copy, "ci")
-    just(copy, "nightly")
+    for recipe in ("ci", "mutate", "audit"):
+        just(copy, recipe)
     assert run(copy, "git", "status", "--porcelain")[1] == ""
 
 

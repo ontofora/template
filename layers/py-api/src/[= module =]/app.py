@@ -7,7 +7,7 @@ nothing.
 """
 
 from importlib.metadata import version
-from typing import Annotated, Literal
+from typing import Annotated
 
 import logfire
 import uvicorn
@@ -20,7 +20,6 @@ from [= module =].settings import Settings
 class Health(BaseModel):
     """The service is up, and which version of it."""
 
-    status: Literal["ok"] = "ok"
     version: str
 
 

@@ -22,12 +22,15 @@ dev = [
     # The workspace's root brings pytest, mutmut and the other checks.
 #% else
     "complexipy",
+    "hypothesis",
     "mutmut",
     "pytest",
     "pytest-cov",
+    "pytest-randomly",
     "ruff",
     "tach",
     "ty",
+    "vulture",
 #% endif
 #% block dev
 #% endblock

@@ -19,7 +19,7 @@ def client() -> TestClient:
 def test_health(client: TestClient) -> None:
     response = client.get("/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "version": version("[= name =]")}
+    assert response.json() == {"version": version("[= name =]")}
 
 
 def test_openapi_names_the_service(client: TestClient) -> None:

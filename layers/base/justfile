@@ -13,22 +13,20 @@ setup:[% if 'py' in here %]
 fix: && check
     -prek run --all-files --stage manual
 
-# Every check of the files git tracks
+# Every check of the files git tracks, then the open notes that people left
 check:
     prek run --all-files
+    @git grep -nE '(^|[^`])NOTE:' ':!justfile' || true
 
 # The tests. Arguments narrow the run
 test *args:[% if 'py' in here %]
     uv run --locked pytest --cov "$@"[% endif %]
 
-# The packages and images
-build:[% if 'docker' in here %] build-docker[% endif %][% if 'py' in here %]
+# The packages, their documentation and the images
+build:[% if 'docker' in here %] && build-docker[% endif %][% if 'py' in here %]
     for project in $(uv workspace list --paths); do \
         grep -q "Private :: Do Not Upload" "$project/pyproject.toml" || uv build --out-dir dist "$project" || exit 1; \
-    done[% endif %]
-
-# The documentation
-docs:[% if 'py' in here %]
+    done
     for site in $(git ls-files '*zensical.toml'); do \
         (cd "$(dirname "$site")" && uv run --locked zensical build --clean --strict) || exit 1; \
     done[% endif %]
@@ -38,11 +36,23 @@ history:
     betterleaks git --redact --no-banner --log-level=warn .
     git-cliff --unreleased > /dev/null
 
-# What CI runs
-ci: check history test build docs
+# What CI runs on every change
+ci: check history test build
 
-# What CI runs every night: how well the tests catch mistakes, and known vulnerabilities
-nightly:[% if 'py' in here %] mutate audit[% endif %]
+# Whether the tests catch at least 80% of planted mistakes. Slow: CI runs it after a merge
+mutate:[% if 'py' in here %]
+    for project in $(uv workspace list --paths); do \
+        ( \
+            cd "$project" && \
+            uv run --locked mutmut run && \
+            uv run --locked mutmut export-cicd-stats && \
+            uv run --locked python -c 'import json, sys; s = json.load(open("mutants/mutmut-cicd-stats.json")); sys.exit(100 * (s["killed"] + s["timeout"]) < 80 * s["total"] and "below 80%")' \
+        ) || exit 1; \
+    done[% endif %]
+
+# No dependency with a known vulnerability. CI runs it every day
+audit:[% if 'py' in here %]
+    uv audit --locked --preview-features audit-command[% endif %]
 
 # Writes the next version, read from the commits, into the changelog and the packages. Commit it, and tag the merged commit
 release:
@@ -67,25 +77,4 @@ build-docker:
         docker rm --force "$container" > /dev/null
         trap - EXIT
     done
-[% endif -%]
-[% if 'py' in here %]
-# In each project: the share of planted mistakes that the tests catch, at least 80%
-[script]
-mutate:
-    for project in $(uv workspace list --paths); do
-        (
-            cd "$project"
-            uv run --locked mutmut run
-            uv run --locked mutmut export-cicd-stats
-            uv run --locked python -c '
-    import json
-    stats = json.load(open("mutants/mutmut-cicd-stats.json"))
-    score = 100 * (stats["killed"] + stats["timeout"]) // max(stats["total"], 1)
-    raise SystemExit(f"{score}% of the planted mistakes caught, below 80%" if score < 80 else 0)'
-        )
-    done
-
-# No dependency with a known vulnerability
-audit:
-    uv audit --locked --preview-features audit-command
 [% endif -%]

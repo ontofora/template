@@ -55,6 +55,7 @@ VIOLATIONS = [
     hook("check-added-large-files", {"large.txt": "large\n" * 100_000}),
     hook("betterleaks", {"a.txt": SECRET}),
     hook("rumdl", {"a.md": "# A\n### B\n"}),
+    hook("typos", {"a.md": "# A\n\nTeh end.\n"}),
     hook("just-fmt", {}, r"""sh -c 'printf "a:\n  echo\n" >> justfile'"""),
     hook(
         "arbitre",
@@ -65,6 +66,7 @@ VIOLATIONS = [
     hook("ruff-format", {CORE: f"{DOC}A = {{  }}\n"}),
     hook("ty", {CORE: f'{DOC}A: int = "a"\n'}),
     hook("tach", {CORE: f"{DOC}import fastapi\n\nA = fastapi\n"}),
+    hook("vulture", {CORE: f'{DOC}\ndef unused() -> None:\n    """A."""\n'}),
     hook("complexipy", {CORE: COMPLEX}),
     hook("hadolint", {"packages/core/Dockerfile": "FROM python:latest\nRUN cd /tmp\n"}),
     Violation("git commit --allow-empty --message 'a new thing'", "hook id: conventional-commit\n"),
@@ -96,7 +98,7 @@ VIOLATIONS = [
         },
     ),
     Violation(
-        "just docs",
+        "just build",
         "page does not exist",
         {"packages/core/docs/site/index.md": "# Core\n\n[a](missing.md)\n"},
     ),

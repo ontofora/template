@@ -1,0 +1,6 @@
+# Code that nothing uses, the tests included: https://github.com/jendrikseipp/vulture#configuration
+[tool.vulture]
+paths = ["."]
+exclude = [".venv", "mutants"]
+ignore_decorators = ["@app.*"] # FastAPI calls these.
+ignore_names = ["model_config"] # Pydantic reads it.
