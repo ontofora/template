@@ -2,9 +2,10 @@
 # https://docs.astral.sh/uv/concepts/projects/workspaces/
 [tool.uv.workspace]
 members = ["py/*"]
+
 #% else
 [build-system]
-requires = ["uv_build>=0.13,<1"]
+requires = ["uv_build>=0.13,<1"] # Up to 1: uv.lock does not hold it, so nothing would move a narrower bound.
 build-backend = "uv_build"
 
 [project]
@@ -22,7 +23,7 @@ dependencies = []
 license = "MIT"
 license-files = ["LICENSE"]
 dependencies = [
-    "typer",
+    "typer>=0.29",
 ]
 
 [project.scripts]
@@ -39,6 +40,13 @@ dependencies = [
 
 [project.scripts]
 "[= name =]" = "[= module =].app:main"
+#% endif
+#% if repository
+
+[project.urls] # https://packaging.python.org/en/latest/specifications/well-known-project-urls/
+Source = "https://github.com/[= repository =]"
+Issues = "https://github.com/[= repository =]/issues"
+Changelog = "https://github.com/[= repository =]/blob/main/CHANGELOG.md"
 #% endif
 [% endif %]
 [dependency-groups] # Without versions: uv.lock holds them.
@@ -57,9 +65,10 @@ dev = [
     "ty",
     "vulture",
 #% endif
-#% if 'py-pkg' in here
+#% if 'pages' in here
     "zensical", # Builds docs/site.
-#% elif 'py-api' in here
+#% endif
+#% if 'py-api' in here
     "httpx2", # FastAPI's TestClient, which the tests use, needs it.
 #% endif
 ]

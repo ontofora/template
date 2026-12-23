@@ -1,7 +1,9 @@
 # Every rule, but for the few below: https://docs.astral.sh/ruff/rules/
 line-length = 100
-target-version = "py315" # A monorepo's root has no requires-python for ruff to read.
-src = ["src", "py/*/src"]
+#% if 'monorepo' in here
+target-version = "py315" # The root has no requires-python for ruff to read.
+src = ["py/*/src"]
+#% endif
 
 [lint]
 select = ["ALL"]

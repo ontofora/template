@@ -10,6 +10,11 @@ from [= module =].app import create_app
 from [= module =].settings import Settings
 
 
+@pytest.fixture(autouse=True)
+def _no_token(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("LOGFIRE_TOKEN", raising=False)  # A test's traces stay here.
+
+
 @pytest.fixture
 def client() -> TestClient:
     # The app in-process, over httpx2: no server, no network.
@@ -26,10 +31,19 @@ def test_openapi_names_the_service(client: TestClient) -> None:
     assert client.get("/openapi.json").json()["info"]["title"] == "[= name =]"
 
 
-def test_traces_stay_here_without_a_token() -> None:
+def test_traces_name_the_release_and_stay_here_without_a_token() -> None:
     create_app()
     config = logfire.DEFAULT_LOGFIRE_INSTANCE.config
-    assert (config.service_name, config.send_to_logfire) == ("[= name =]", "if-token-present")
+    assert (config.service_name, config.service_version) == ("[= name =]", version("[= name =]"))
+    assert config.send_to_logfire == "if-token-present"
+
+
+def test_health_leaves_no_trace(client: TestClient, capsys: pytest.CaptureFixture[str]) -> None:
+    client.get("/health")
+    client.get("/openapi.json")
+    traced = capsys.readouterr().out
+    assert "GET /openapi.json" in traced
+    assert "/health" not in traced
 
 
 @pytest.mark.parametrize(

@@ -1,6 +1,7 @@
 {
   "compilerOptions": {
     "target": "esnext",
+    "lib": ["esnext"],
     "module": "nodenext",
     "types": ["bun"],
     "strict": true,

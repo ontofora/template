@@ -10,7 +10,7 @@ import copier
 HERE = Path(__file__).parents[1]
 
 EXAMPLES = {
-    "demo-pkg": ("py-pkg", "pypi"),
+    "demo-pkg": ("py-pkg", "pypi", "pages"),
     "demo-cli": ("py-cli", "pypi"),
     "demo-api": ("py-api", "ghcr"),
     "demo-ts": ("ts-pkg", "npm"),
@@ -99,6 +99,7 @@ def render(
         "name": into.name,
         "description": "A demo.",
         "in_monorepo": in_monorepo,
+        "repository": "example/demo",
     }
     copier.run_copy(str(template), into, data=answers, defaults=True, quiet=True)
     return into

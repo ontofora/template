@@ -7,15 +7,6 @@ lockfile = true
 minimum_release_age = "7d" # A compromised release is usually caught within days.
 
 [tools]
-just = "latest"
-prek = "latest"
-git-cliff = "latest"
-betterleaks = "latest"
-jq = "latest"
-rumdl = "latest"
-typos = "latest"
-shellcheck = "latest" # arbitre runs it on the scripts in workflows.
-"github:jdx/arbitre" = "latest"
 #% if 'docker' in here
 hadolint = "latest"
 #% endif
@@ -25,3 +16,12 @@ uv = "latest" # It brings Python (.python-version) and the Python tools (uv.lock
 #% if 'ts' in here
 bun = "latest"
 #% endif
+just = "latest"
+prek = "latest"
+git-cliff = "latest"
+betterleaks = "latest"
+jq = "latest"
+rumdl = "latest"
+typos = "latest"
+shellcheck = "latest" # arbitre runs it on the scripts in workflows.
+"github:jdx/arbitre" = "latest"

@@ -11,7 +11,11 @@ class Settings(BaseSettings):
     Secrets stay out of it: logfire reads its own `LOGFIRE_TOKEN` and `LOGFIRE_ENVIRONMENT`.
     """
 
-    model_config = SettingsConfigDict(env_prefix="[= module | upper =]_", frozen=True)
+    model_config = SettingsConfigDict(
+        env_prefix="[= module | upper =]_",
+        frozen=True,
+        hide_input_in_errors=True,  # An error would print every value, a secret too.
+    )
 
     host: str = "127.0.0.1"
     """The address to serve on; this machine only, unless set (the image sets 0.0.0.0)."""

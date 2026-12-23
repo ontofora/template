@@ -21,7 +21,7 @@ kinds: # `when: false`: never asked, but computed for the questions and files be
   type: yaml
   when: false
   default: |
-    py-pkg: {is: "a Python package, for other projects to import", layers: [py], publishes: [pypi]}
+    py-pkg: {is: "a Python package, for other projects to import", layers: [py], publishes: [pypi, pages]}
     py-cli: {is: "a Python command, for the terminal", layers: [py], publishes: [pypi]}
     py-api: {is: "a Python service with an HTTP API, in an image", layers: [py, docker], publishes: [ghcr]}
     ts-pkg: {is: "a TypeScript package, for other projects to import", layers: [ts], publishes: [npm]}
@@ -61,6 +61,12 @@ publish:
   choices: "[= kinds[kind].publishes | to_json =]"
   default: []
   when: "[= not in_monorepo =]" # The monorepo's root publishes for its projects.
+repository:
+  type: str
+  help: Its repository on GitHub, as owner/name
+  default: ""
+  validator: "[% if not (repository | regex_search('^[A-Za-z0-9-]+/[A-Za-z0-9._-]+$')) %]owner/name, which a package has to state[% endif %]"
+  when: "[= 'ghcr' not in kinds[kind].publishes and (in_monorepo or publish) =]"
 
 # The name as Python writes it in an import: `my-service` is imported as `my_service`.
 module:

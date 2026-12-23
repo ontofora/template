@@ -3,8 +3,9 @@
 branch = true
 source = .
 omit =
-    .venv/*
-    mutants/*
+    .*/*
+    [= 'py/*/' if 'monorepo' in here else '' =]mutants/*
+    [= 'py/*/' if 'monorepo' in here else '' =]tests/*
 
 [report]
 fail_under = 95

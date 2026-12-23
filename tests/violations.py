@@ -1,6 +1,7 @@
 """A violation for each check a project gets.
 
-Each is planted in a monorepo of its own that has a package, `core`, and a service, `service`.
+Each is planted in its own copy of an example: unless it names another, the monorepo, which has a
+project of every kind (`fill` in project.py).
 """
 
 from dataclasses import dataclass, field
@@ -18,6 +19,8 @@ class Violation:
     """The files that plant it, by path."""
     plant: tuple[str, ...] = ()
     """The commands that plant it, after the files."""
+    example: str = "demo-ws"
+    """The example to plant it in."""
 
 
 def hook(name: str, files: dict[str, str], *plant: str, says: str = "") -> Violation:
@@ -93,6 +96,12 @@ VIOLATIONS = [
         },
         says="no-cycle",
     ),
+    hook("bun-lint", {CLIENT: "export const a = Bun.version;\n"}, says="no-restricted-globals"),
+    hook(
+        "bun-lint",
+        {CLIENT: 'import { string } from "fast-check";\n\nexport const a = string;\n'},
+        says="no-extraneous-dependencies",
+    ),
     hook("bun-check", {CLIENT: 'export const a: number = "a";\n'}),
     hook("knip", {"ts/client/src/unused.ts": "export const a = 1;\n"}),
     Violation("git commit --allow-empty --message 'a new thing'", "hook id: conventional-commit\n"),
@@ -104,7 +113,12 @@ VIOLATIONS = [
         "1 failed",
         {"py/core/tests/test_a.py": "def test_a() -> None:\n    assert 1 == 2\n"},
     ),
-    Violation("just test", "Required test coverage of 95.0% not reached", {CORE: "a = 1\n" * 50}),
+    Violation(
+        "just test",
+        "Required test coverage of 95.0% not reached",
+        {CORE: "a = 1\n" * 20, "py/core/tests/test_a.py": "a = 1\n" * 1000},
+    ),
+    Violation("just test core", "Start with a path"),
     Violation(
         "just test",
         "test_no_project_uses_a_service",
@@ -134,7 +148,7 @@ VIOLATIONS = [
         },
     ),
     Violation(
-        "just mutate",
+        "just mutate ts/client",
         "under breaking threshold",
         {
             "ts/client/tests/index.test.ts": 'import { test } from "bun:test";\n'
@@ -153,7 +167,8 @@ VIOLATIONS = [
     Violation(
         "just build",
         "page does not exist",
-        {"py/core/docs/site/index.md": "# Core\n\n[a](missing.md)\n"},
+        {"docs/site/index.md": "# Demo\n\n[a](missing.md)\n"},
+        example="demo-pkg",
     ),
     Violation("just audit", "jinja2", plant=("uv add --quiet --package service jinja2==3.1.2",)),
     Violation(

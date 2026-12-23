@@ -1,6 +1,7 @@
-# Code that nothing uses, the tests included: https://github.com/jendrikseipp/vulture#configuration
+# Code that nothing uses, not even a test: https://github.com/jendrikseipp/vulture#configuration
+# What only others use, as a field that a client reads, says so: `# noqa: V107 - the client reads it`.
 [tool.vulture]
-paths = ["."]
-exclude = [".venv", "mutants"]
+paths = ["[= 'py' if 'monorepo' in here else 'src' =]", "tests"]
+exclude = ["mutants"]
 ignore_decorators = ["@*"] # Whoever made the decorator calls the function.
 ignore_names = ["model_config"] # Pydantic reads it.

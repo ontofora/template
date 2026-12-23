@@ -3,14 +3,18 @@
 A new project passes its own checks, and each check fails on what it is there for.
 """
 
+import json
 import re
 import shlex
+import tarfile
 import tomllib
+from zipfile import ZipFile
+lazy from collections.abc import Callable
 lazy from pathlib import Path
 
 import pytest
 from filelock import FileLock
-from project import EXAMPLES, commit, copy_template, fill, run, start, tool
+from project import EXAMPLES, commit, copy_template, fill, render, run, start, tool
 from violations import VIOLATIONS, Violation
 
 
@@ -36,18 +40,23 @@ def clone(project: Path, into: Path) -> Path:
 
 
 @pytest.fixture(scope="session")
-def monorepo(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """A monorepo with a package and a service, which the test processes share."""
-    shared = tmp_path_factory.getbasetemp().parent / "shared"
-    with FileLock(f"{shared}.lock"):
-        root, done = shared / "demo-ws", shared / "done"
-        if not done.exists():
-            template = copy_template(shared / "template")
-            start(template, root, *EXAMPLES[root.name])
-            fill(template, root)
-            ready(root)
-            done.touch()
-    return root
+def example(tmp_path_factory: pytest.TempPathFactory) -> Callable[[str], Path]:
+    """An example by its name, set up once for all test processes; the monorepo has projects."""
+
+    def get(name: str) -> Path:
+        shared = tmp_path_factory.getbasetemp().parent / f"shared-{name}"
+        root, done = shared / name, shared / "done"
+        with FileLock(f"{shared}.lock"):
+            if not done.exists():
+                template = copy_template(shared / "template")
+                start(template, root, *EXAMPLES[name])
+                if name == "demo-ws":
+                    fill(template, root)
+                ready(root)
+                done.touch()
+        return root
+
+    return get
 
 
 def passes(project: Path, into: Path) -> None:
@@ -58,9 +67,11 @@ def passes(project: Path, into: Path) -> None:
     assert run(copy, "git", "status", "--porcelain")[1] == ""
 
 
-@pytest.mark.parametrize("name", [name for name in EXAMPLES if name != "demo-ws"])
-def test_a_project_passes_its_own_checks(template: Path, tmp_path: Path, name: str) -> None:
-    passes(ready(start(template, tmp_path / name, *EXAMPLES[name])), tmp_path)
+@pytest.mark.parametrize("name", EXAMPLES)
+def test_a_project_passes_its_own_checks(
+    example: Callable[[str], Path], tmp_path: Path, name: str
+) -> None:
+    passes(example(name), tmp_path)
 
 
 @pytest.mark.parametrize("language", ["py", "ts"])
@@ -71,13 +82,36 @@ def test_an_empty_monorepo_passes_its_own_checks(
     passes(ready(root), tmp_path)
 
 
-def test_a_monorepo_with_projects_passes_its_own_checks(monorepo: Path, tmp_path: Path) -> None:
-    passes(monorepo, tmp_path)
+def test_a_release_gives_every_project_its_version(
+    template: Path, example: Callable[[str], Path], tmp_path: Path
+) -> None:
+    """A project that uses another needs it at that version, in what it publishes too."""
+    root = clone(example("demo-ws"), tmp_path)
+    run(root, "git", "tag", "v0.1.0")
+    render(template, root / "ts/web", "ts-pkg", in_monorepo=True)
+    tool(root, "uv", "add", "--package", "tool", "core")
+    tool(root / "ts/web", "bun", "add", "client")
+    commit(root, "feat!: use each other")
+    just(root, "release")
+    just(root, "setup")  # Fails on a lock file that is behind.
+    just(root, "build")
+    with ZipFile(root / "dist/py/tool-0.2.0-py3-none-any.whl") as wheel:
+        assert (
+            "Requires-Dist: core==0.2.0\n" in wheel.read("tool-0.2.0.dist-info/METADATA").decode()
+        )
+    with tarfile.open(root / "dist/ts/web-0.2.0.tgz") as package:
+        manifest = package.extractfile("package/package.json")
+        assert manifest is not None
+        assert json.load(manifest)["dependencies"] == {"client": "0.2.0"}
 
 
-@pytest.mark.parametrize("violation", VIOLATIONS, ids=lambda each: each.says.strip())
-def test_a_check_catches(violation: Violation, monorepo: Path, tmp_path: Path) -> None:
-    copy = clone(monorepo, tmp_path)
+@pytest.mark.parametrize(
+    "violation", VIOLATIONS, ids=lambda each: f"{each.command.split()[-1]}: {each.says.strip()}"
+)
+def test_a_check_catches(
+    violation: Violation, example: Callable[[str], Path], tmp_path: Path
+) -> None:
+    copy = clone(example(violation.example), tmp_path)
     for path, text in violation.files.items():
         (copy / path).parent.mkdir(parents=True, exist_ok=True)
         (copy / path).write_text(text)
@@ -89,8 +123,18 @@ def test_a_check_catches(violation: Violation, monorepo: Path, tmp_path: Path) -
     assert status != 0
 
 
-def test_every_hook_has_a_violation(monorepo: Path) -> None:
-    config = tomllib.loads((monorepo / "prek.toml").read_text())
+def test_check_sees_a_file_that_is_not_staged(
+    example: Callable[[str], Path], tmp_path: Path
+) -> None:
+    copy = clone(example("demo-pkg"), tmp_path)
+    (copy / "a.md").write_text("# A\n### B\n")
+    status, output = tool(copy, "just", "check", check=False)
+    assert "a.md" in output
+    assert status != 0
+
+
+def test_every_hook_has_a_violation(example: Callable[[str], Path]) -> None:
+    config = tomllib.loads((example("demo-ws") / "prek.toml").read_text())
     hooks = {hook["id"] for repo in config["repos"] for hook in repo["hooks"]}
     says = {violation.says for violation in VIOLATIONS}
     assert {hook for hook in hooks if f"hook id: {hook}\n" not in says} == set()

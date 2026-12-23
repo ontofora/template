@@ -13,9 +13,9 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 FROM gcr.io/distroless/cc-debian13:nonroot@sha256:147226966a55b5d45e282d5c504872f2b0abcc2ef2a3a7eba44f8e175f872bdd
 COPY --from=build /python /python
 COPY --from=build /app/.venv /app/.venv
-ENV [= module | upper =]_HOST=0.0.0.0 PYTHONUNBUFFERED=1
+ENV [= module | upper =]_HOST=0.0.0.0 [= module | upper =]_PORT=8000 PYTHONUNBUFFERED=1
 LABEL project=[= name =]
 EXPOSE 8000
 HEALTHCHECK --start-period=30s --start-interval=1s \
-    CMD ["/app/.venv/bin/python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+    CMD ["/app/.venv/bin/python", "-c", "from os import environ; from urllib.request import urlopen; urlopen(f'http://127.0.0.1:{environ[\"[= module | upper =]_PORT\"]}/health', timeout=2)"]
 ENTRYPOINT ["/app/.venv/bin/[= name =]"]

@@ -1,8 +1,8 @@
 {
   "$schema": "https://raw.githubusercontent.com/stryker-mutator/stryker-js/master/packages/core/schema/stryker-core.json",
   "testRunner": "command",
-  "commandRunner": { "command": "bun test --pass-with-no-tests" },
-  "mutate": ["[= 'ts/*/' if 'monorepo' in here else '' =]src/**/*.ts"],
+  "commandRunner": { "command": "bun test[= ' $PROJECT' if 'monorepo' in here else '' =]" },[% if 'monorepo' not in here %]
+  "mutate": ["src/**/*.ts"],[% endif %]
   "ignorePatterns": [".*", "dist", "py"],
   "reporters": ["clear-text"],
   "tsconfigFile": "none",

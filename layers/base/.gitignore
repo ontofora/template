@@ -1,5 +1,3 @@
-.env
-dist/
 #% if 'py' in here
 .venv/
 __pycache__/
@@ -7,10 +5,12 @@ __pycache__/
 .coverage
 .hypothesis/
 mutants/
-.site/
 #% endif
 #% if 'ts' in here
 node_modules/
 .stryker-tmp/
 reports/
 #% endif
+.claude/worktrees/
+.env
+dist/

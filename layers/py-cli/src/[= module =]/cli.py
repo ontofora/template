@@ -1,12 +1,18 @@
-"""The command line: each command only reads its input and prints what a plain function returns.
+"""The command line: each command reads its input, calls a plain function and prints the result.
 
-So `just mutate` covers the work, as mutmut skips a decorated function. https://typer.tiangolo.com
+- The work is in other modules, as mutmut skips a decorated function.
+- `lazy` keeps `--help` and `--version` fast, whatever those modules import.
+- A command calls an async function with `asyncio.run`, as Typer never awaits one.
+
+https://typer.tiangolo.com
 """
 
 from importlib.metadata import version
 from typing import Annotated
 
 import typer
+
+lazy from [= module =].greeting import greeting
 
 app = typer.Typer(no_args_is_help=True)
 
@@ -29,12 +35,6 @@ def main(
     """Take the options that come before a command."""
 
 
-def greeting(name: str, *, shout: bool) -> str:
-    """A greeting for `name`, upper case when `shout`; replace with the first real function."""
-    text = f"Hello, {name}."
-    return text.upper() if shout else text
-
-
 @app.command()
 def greet(
     name: Annotated[str, typer.Argument(help="Who to greet.")],
@@ -42,4 +42,9 @@ def greet(
     shout: Annotated[bool, typer.Option(help="In upper case.")] = False,
 ) -> None:
     """Print a greeting."""
-    typer.echo(greeting(name, shout=shout))
+    try:
+        text = greeting(name, shout=shout)
+    except ValueError as error:
+        typer.echo(f"Error: {error}", err=True)
+        raise typer.Exit(1) from error
+    typer.echo(text)

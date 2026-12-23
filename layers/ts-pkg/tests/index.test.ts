@@ -14,6 +14,5 @@ test("a greeting is quiet unless asked", () => {
   expect(greet("Ada")).toBe("Hello, Ada.");
 });
 
-test("shouting changes only the case", () => {
-  assert(property(string(), (name) => greet(name, { shout: true }) === greet(name).toUpperCase()));
-});
+test("shouting changes only the case", () =>
+  assert(property(string(), (name) => greet(name, { shout: true }) === greet(name).toUpperCase())));

@@ -18,3 +18,7 @@ perf = "error"
 complexity = ["error", 15]
 max-depth = ["error", 4]
 "import/no-cycle" = "error"
+
+[[lint.overrides]] # What is published runs in node too, and brings only its own dependencies.
+files = ["**/src/**"]
+rules = { no-restricted-globals = ["error", "Bun"], "import/no-extraneous-dependencies" = ["error", { devDependencies = false }] }
