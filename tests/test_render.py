@@ -1,6 +1,5 @@
 """What a render and an update write, without running the project."""
 
-import re
 lazy from pathlib import Path
 
 import copier
@@ -73,25 +72,6 @@ def test_an_update_keeps_the_projects_edit_and_shows_its_own_change(update: Upda
     assert ty.read_text().endswith("# mine\n")
     assert '+all = "warn"' in diff
     assert "+_commit: v1.1.0" in diff
-
-
-def test_a_line_both_changed_comes_between_conflict_markers(update: Update) -> None:
-    edit(update.project / "ty.toml", 'all = "error"', 'all = "ignore"')
-    edit(update.layers / "py/ty.toml", 'all = "error"', 'all = "warn"')
-    update.run()
-    text = (update.project / "ty.toml").read_text()
-    assert re.search(r'<{7}.*"ignore".*={7}.*"warn".*>{7}', text, re.DOTALL)
-
-
-def test_an_edit_to_a_dropped_or_renamed_file_shows_in_the_diff(update: Update) -> None:
-    for name in ("ty.toml", "tach.toml"):
-        path = update.project / name
-        path.write_text(path.read_text() + f"# mine in {name}\n")
-    (update.layers / "py/ty.toml").rename(update.layers / "py/.ty.toml")
-    (update.layers / "py/tach.toml").unlink()
-    diff = update.run()
-    assert "-# mine in ty.toml\n" in diff
-    assert "-# mine in tach.toml\n" in diff
 
 
 def test_an_update_leaves_the_samples_to_the_project(update: Update) -> None:

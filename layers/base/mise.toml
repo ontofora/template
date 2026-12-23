@@ -11,6 +11,7 @@ just = "latest"
 prek = "latest"
 git-cliff = "latest"
 betterleaks = "latest"
+jq = "latest"
 rumdl = "latest"
 typos = "latest"
 shellcheck = "latest" # arbitre runs it on the scripts in workflows.

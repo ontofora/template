@@ -2,4 +2,5 @@
 [project]
 site_name = "[= name =]"
 site_description = "[= description =]"
-docs_dir = "docs/site"
+docs_dir = "docs/site" # The rest of docs/ is for who works on it.
+site_dir = ".site"

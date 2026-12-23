@@ -16,7 +16,7 @@ from violations import VIOLATIONS, Violation
 
 def just(project: Path, recipe: str) -> None:
     """Run a recipe as CI does."""
-    run(project, "env", "CI=1", "MISE_LOCKED=1", "mise", "exec", "--", "just", recipe)
+    run(project, "env", "CI=1", "mise", "exec", "--", "just", recipe)
 
 
 def ready(project: Path) -> Path:
@@ -93,11 +93,6 @@ def test_a_check_catches(violation: Violation, workspace: Path, tmp_path: Path) 
 
 def test_every_hook_has_a_violation(workspace: Path) -> None:
     config = tomllib.loads((workspace / "prek.toml").read_text())
-    hooks = {
-        hook["id"]
-        for repo in config["repos"]
-        for hook in repo["hooks"]
-        if "manual" not in hook.get("stages", [])
-    }
+    hooks = {hook["id"] for repo in config["repos"] for hook in repo["hooks"]}
     says = {violation.says for violation in VIOLATIONS}
     assert {hook for hook in hooks if f"hook id: {hook}\n" not in says} == set()

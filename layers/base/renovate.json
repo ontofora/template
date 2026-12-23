@@ -17,8 +17,8 @@
       "schedule": ["at any time"]
     },
     {
-      "description": "No lock file holds these, so the template moves them.",
-      "matchManagers": ["github-actions", "dockerfile"],
+      "description": "The template pins the actions and base images in these, and moves them.",
+      "matchFileNames": [".github/workflows/ci.yml", ".github/workflows/release.yml", "**/Dockerfile"],
       "enabled": false
     }
   ]

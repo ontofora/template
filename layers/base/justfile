@@ -2,18 +2,21 @@
 
 set default-list
 set positional-arguments
-set script-interpreter := ['bash', '-euo', 'pipefail']
 
 # Installs the dependencies and the git hooks, after `mise install`
 setup:[% if 'py' in here %]
     uv sync --all-packages ${CI:+--locked}[% endif %]
     prek install
 
-# Rewrites what a tool can fix, then checks. The one command that writes
+# Rewrites what a tool can fix, then checks
 fix: && check
-    -prek run --all-files --stage manual
+    -typos --write-changes
+    -rumdl check --fix
+    just --fmt[% if 'py' in here %]
+    uv run ruff check --fix-only
+    uv run ruff format[% endif %]
 
-# Every check of the files git tracks, then the open notes that people left
+# Every check in prek.toml, on the files git tracks; then the notes that people left
 check:
     prek run --all-files
     @git grep -nE '(^|[^`])NOTE:' ':!justfile' || true
@@ -23,12 +26,13 @@ test *args:[% if 'py' in here %]
     uv run --locked pytest --cov "$@"[% endif %]
 
 # The packages, their documentation and the images
+[script]
 build:[% if 'docker' in here %] && build-docker[% endif %][% if 'py' in here %]
-    for project in $(uv workspace list --paths); do \
-        grep -q "Private :: Do Not Upload" "$project/pyproject.toml" || uv build --out-dir dist "$project" || exit 1; \
+    for project in $(uv workspace list --paths); do
+        grep -q "Private :: Do Not Upload" "$project/pyproject.toml" || uv build --out-dir dist "$project"
     done
-    for site in $(git ls-files '*zensical.toml'); do \
-        (cd "$(dirname "$site")" && uv run --locked zensical build --clean --strict) || exit 1; \
+    for site in $(git ls-files '*zensical.toml'); do
+        uv run --locked zensical build --config-file "$site" --clean --strict
     done[% endif %]
 
 # No secret in any commit, and a place in the changelog for each
@@ -39,42 +43,44 @@ history:
 # What CI runs on every change
 ci: check history test build
 
-# Whether the tests catch at least 80% of planted mistakes. Slow: CI runs it after a merge
+# Whether the tests catch enough planted mistakes. Slow: CI runs it after a merge
+[script]
 mutate:[% if 'py' in here %]
-    for project in $(uv workspace list --paths); do \
-        ( \
-            cd "$project" && \
-            uv run --locked mutmut run && \
-            uv run --locked mutmut export-cicd-stats && \
-            uv run --locked python -c 'import json, sys; s = json.load(open("mutants/mutmut-cicd-stats.json")); sys.exit(100 * (s["killed"] + s["timeout"]) < 80 * s["total"] and "below 80%")' \
-        ) || exit 1; \
+    for project in $(uv workspace list --paths); do
+        (
+            cd "$project"
+            rm -rf mutants # A second run would trust results that a changed constant made wrong.
+            uv run --locked mutmut run
+            uv run --locked mutmut export-cicd-stats
+            jq --exit-status '.killed + .timeout >= 0.8 * .total or error("below 80%")' mutants/mutmut-cicd-stats.json
+        )
     done[% endif %]
 
 # No dependency with a known vulnerability. CI runs it every day
 audit:[% if 'py' in here %]
     uv audit --locked --preview-features audit-command[% endif %]
 
-# Writes the next version, read from the commits, into the changelog and the packages. Commit it, and tag the merged commit
+# Writes the next version, read from the commits, into the changelog and the packages
+[script]
 release:
-    git-cliff --bump --output CHANGELOG.md
-#% if 'py' in here
-    for project in $(uv workspace list --paths); do \
-        uv version --project "$project" "$(git-cliff --bumped-version | tr -d v)" || exit 1; \
-    done
-#% endif
+    git-cliff --bump --output CHANGELOG.md[% if 'py' in here %]
+    version=$(git-cliff --bumped-version | tr -d v)
+    for project in $(uv workspace list --paths); do
+        uv version --project "$project" "$version"
+    done[% endif %]
 [% if 'docker' in here %]
 # Each Dockerfile's image, started until its HEALTHCHECK passes, then tagged `<project>:dev` after its label
 [script]
 build-docker:
     for file in $(git ls-files '*Dockerfile'); do
-        image=$(docker build --quiet --file "$file" .)
-        name=$(docker inspect --format '{{{{ .Config.Labels.project }}' "$image")
-        container=$(docker run --detach "$image")
-        trap 'docker rm --force "$container" > /dev/null' EXIT
-        while health=$(docker inspect --format '{{{{ .State.Health.Status }}' "$container"); [ "$health" = starting ]; do sleep 1; done
-        [ "$health" = healthy ] || { docker logs "$container"; exit 1; }
-        docker tag "$image" "$name:dev" # Not before: a second checkout's build would take the tag, and the image with it.
-        docker rm --force "$container" > /dev/null
-        trap - EXIT
+        (
+            image=$(docker build --quiet --file "$file" .)
+            name=$(docker inspect --format '{{{{ .Config.Labels.project }}' "$image")
+            container=$(docker run --detach "$image")
+            trap 'docker rm --force "$container" > /dev/null' EXIT
+            while health=$(docker inspect --format '{{{{ .State.Health.Status }}' "$container"); [ "$health" = starting ]; do sleep 1; done
+            [ "$health" = healthy ] || { docker logs "$container"; exit 1; }
+            docker tag "$image" "$name:dev" # Not before: a second checkout's build would take the tag, and the image with it.
+        )
     done
 [% endif -%]

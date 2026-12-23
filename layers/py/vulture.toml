@@ -2,5 +2,5 @@
 [tool.vulture]
 paths = ["."]
 exclude = [".venv", "mutants"]
-ignore_decorators = ["@app.*"] # FastAPI calls these.
+ignore_decorators = ["@*"] # Whoever made the decorator calls the function.
 ignore_names = ["model_config"] # Pydantic reads it.

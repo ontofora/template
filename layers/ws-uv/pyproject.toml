@@ -1,7 +1,1 @@
-#% extends "layers/pyproject.toml"
-#% block package
-# https://docs.astral.sh/uv/concepts/projects/workspaces/
-[tool.uv.workspace]
-members = ["packages/*"]
-
-#% endblock
+../pyproject.toml

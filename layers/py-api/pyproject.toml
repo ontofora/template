@@ -1,18 +1,1 @@
-#% extends "layers/pyproject.toml"
-#% block project
-classifiers = ["Private :: Do Not Upload"] # Its image is its release.
-dependencies = [
-    "fastapi",
-    "logfire-sdk[fastapi]",
-    "pydantic",
-    "pydantic-settings",
-    "uvicorn",
-]
-
-[project.scripts]
-"[= name =]" = "[= module =].app:main"
-
-#% endblock
-#% block dev
-    "httpx2", # FastAPI's TestClient, which the tests use, needs it.
-#% endblock
+../pyproject.toml

@@ -12,6 +12,7 @@ ignore = [
     "TD002",  # Its author is in git blame.
     "TD003",  # It needs no issue.
 ]
+external = ["V"] # vulture's, so its `# noqa: V103` may stay.
 
 [lint.per-file-ignores]
 "**/tests/**" = [

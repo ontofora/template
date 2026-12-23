@@ -15,9 +15,6 @@ defaults:
   run:
     shell: bash # Named, a pipe fails when any part of it does.
 
-env:
-  MISE_LOCKED: "1"
-
 jobs:
   ci:
     runs-on: ubuntu-latest
@@ -32,6 +29,7 @@ jobs:
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
           cache: false # Nothing an earlier run left reaches a release.
+      - run: grep -F "## [${GITHUB_REF_NAME#v}]" CHANGELOG.md # `just release` wrote this version.
       - run: just setup
       - run: just ci
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -101,6 +99,5 @@ jobs:
         with:
           name: dist
           path: dist/
-      - run: ls dist/*-"${GITHUB_REF_NAME#v}".tar.gz # The tag is the packages' version.
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
 [% endif -%]

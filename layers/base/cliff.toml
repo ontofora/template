@@ -1,21 +1,6 @@
 # The changelog and the next version, from Conventional Commits: https://git-cliff.org/docs/configuration
 [changelog]
-header = """
-# Changelog\n
-"""
-body = """
-{% if version %}\
-    ## {{ version }} ({{ timestamp | date(format="%Y-%m-%d") }})
-{% else %}\
-    ## Unreleased
-{% endif %}\
-{% for group, commits in commits | group_by(attribute="group") %}
-    ### {{ group }}
-    {% for commit in commits %}
-        - {% if commit.breaking %}**Breaking:** {% endif %}{{ commit.message | split(pat="\n") | first | upper_first }}\
-    {% endfor %}
-{% endfor %}\n
-"""
+header = "# Changelog\n\n"
 
 [git]
 require_conventional = true

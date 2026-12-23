@@ -5,23 +5,22 @@ from graphlib import TopologicalSorter
 from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
-MEMBERS = {
+PROJECTS = {
     package["name"]: package
     for package in tomllib.loads((ROOT / "uv.lock").read_text())["package"]
     if package["source"].get("editable", "").startswith("packages/")
 }
 USES = {
-    name: {used["name"] for used in package.get("dependencies", [])} & MEMBERS.keys()
-    for name, package in MEMBERS.items()
+    name: {used["name"] for used in package.get("dependencies", [])} & PROJECTS.keys()
+    for name, package in PROJECTS.items()
 }
 
 
 def test_no_project_uses_a_service() -> None:
     services = {
         name
-        for name, package in MEMBERS.items()
-        if "Private :: Do Not Upload"
-        in (ROOT / package["source"]["editable"] / "pyproject.toml").read_text()
+        for name, package in PROJECTS.items()
+        if (ROOT / package["source"]["editable"] / "Dockerfile").exists()
     }
     assert {name: used & services for name, used in USES.items() if used & services} == {}
 

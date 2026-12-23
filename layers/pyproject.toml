@@ -1,4 +1,8 @@
-#% block package
+#% if 'ws-uv' in here
+# https://docs.astral.sh/uv/concepts/projects/workspaces/
+[tool.uv.workspace]
+members = ["packages/*"]
+#% else
 [build-system]
 requires = ["uv_build>=0.13,<1"]
 build-backend = "uv_build"
@@ -9,13 +13,25 @@ version = "0.1.0"
 description = "[= description =]"
 readme = "README.md"
 requires-python = ">=3.15"
-#% block project required
-#% endblock
+#% if 'py-pkg' in here
+license = "MIT"
+license-files = ["LICENSE"]
+classifiers = ["Typing :: Typed"]
+dependencies = []
+#% else
+classifiers = ["Private :: Do Not Upload"] # Its image is its release.
+dependencies = [
+    "fastapi",
+    "logfire-sdk[fastapi]",
+    "pydantic",
+    "pydantic-settings",
+    "uvicorn",
+]
 
-[tool.mutmut] # It reads no file of its own: https://mutmut.readthedocs.io
-also_copy = ["pytest.toml"]
-
-#% endblock
+[project.scripts]
+"[= name =]" = "[= module =].app:main"
+#% endif
+[% endif %]
 [dependency-groups] # Without versions: uv.lock holds them.
 dev = [
 #% if in_workspace
@@ -32,6 +48,9 @@ dev = [
     "ty",
     "vulture",
 #% endif
-#% block dev
-#% endblock
+#% if 'py-pkg' in here
+    "zensical", # Builds docs/site.
+#% elif 'py-api' in here
+    "httpx2", # FastAPI's TestClient, which the tests use, needs it.
+#% endif
 ]

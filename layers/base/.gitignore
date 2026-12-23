@@ -7,6 +7,5 @@ __pycache__/
 .coverage
 .hypothesis/
 mutants/
-site/
-!**/docs/site/
+.site/
 #% endif
