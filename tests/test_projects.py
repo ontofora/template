@@ -123,18 +123,26 @@ def test_a_check_catches(
     assert status != 0
 
 
-def test_check_sees_a_file_that_is_not_staged(
-    example: Callable[[str], Path], tmp_path: Path
-) -> None:
+def test_a_path_narrows_check_and_fix(example: Callable[[str], Path], tmp_path: Path) -> None:
     copy = clone(example("demo-pkg"), tmp_path)
-    (copy / "a.md").write_text("# A\n### B\n")
-    status, output = tool(copy, "just", "check", check=False)
-    assert "a.md" in output
-    assert status != 0
+    ugly = "# A\n### B\n"
+    (copy / "a b.md").write_text(ugly)  # Not staged, and with a space.
+    (copy / "c.md").write_text(ugly)
+    tool(copy, "just", "check", "README.md", "src")
+    assert tool(copy, "just", "check", check=False)[0] != 0
+    assert tool(copy, "just", "check", "missing.md", check=False)[0] != 0
+    tool(copy, "just", "fix", "a b.md")
+    assert (copy / "a b.md").read_text() != ugly
+    assert (copy / "c.md").read_text() == ugly
 
 
 def test_every_hook_has_a_violation(example: Callable[[str], Path]) -> None:
     config = tomllib.loads((example("demo-ws") / "prek.toml").read_text())
-    hooks = {hook["id"] for repo in config["repos"] for hook in repo["hooks"]}
+    hooks = {
+        hook["id"]
+        for repo in config["repos"]
+        for hook in repo["hooks"]
+        if hook.get("stages") != ["manual"]
+    }
     says = {violation.says for violation in VIOLATIONS}
     assert {hook for hook in hooks if f"hook id: {hook}\n" not in says} == set()

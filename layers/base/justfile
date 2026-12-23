@@ -1,7 +1,10 @@
 # The project's commands: https://just.systems/man/en/
+# Paths after `fix` or `check` narrow it to those files, after `test` to the tests in them[= ', and after `build` or `mutate` to those projects' if 'monorepo' in here else '' =].
 
 set default-list
 set positional-arguments
+set shell := ["bash", "-euo", "pipefail", "-c"]
+set script-interpreter := ["bash", "-euo", "pipefail"]
 
 # Installs the dependencies and the git hooks, after `mise install`
 setup:[% if 'py' in here %]
@@ -10,19 +13,14 @@ setup:[% if 'py' in here %]
     prek install
 
 # Rewrites what a tool can fix, then checks
-fix: && check
-    -typos --write-changes
-    -rumdl check --fix
-    just --fmt[% if 'py' in here %]
-    uv run ruff check --fix-only
-    uv run ruff format[% endif %][% if 'ts' in here %]
-    -bun lint --fix
-    bun fmt '**/*.{ts,tsx,js}'[% endif %]
+fix *paths:
+    -git ls-files -z --cached --others --exclude-standard --error-unmatch -- "$@" | prek run --stage manual --files0-from /dev/stdin
+    just check "$@"
 
-# Every check in prek.toml, on every file that git does not ignore; then the notes that people left
-check:
-    @git ls-files -z --cached --others --exclude-standard | prek run --files0-from /dev/stdin
-    @git grep --untracked -nE '(^|[^`])NOTE:' ':!justfile' || true
+# Every check in prek.toml, on what git does not ignore; then the notes that people left
+check *paths:
+    git ls-files -z --cached --others --exclude-standard --error-unmatch -- "$@" | prek run --files0-from /dev/stdin
+    @git grep --untracked -nE '(^|[^`])NOTE:' -- "$@" ':!justfile' || true
 
 [% if 'monorepo' in here -%]
 # The tests, and how much they cover. With a path, only the tests in it: `just test py/core`
@@ -39,29 +37,50 @@ test *args:[% if 'py' in here %]
 [%- endif %]
 
 # What a release publishes[= ', in dist/' if 'py-api' not in here else '' =][= ', and the images' if 'monorepo' in here else '' =]
+[% if 'monorepo' in here -%]
 [script]
-build:[% if 'docker' in here %] && build-docker[% endif %][% if 'monorepo' in here %][% if 'py' in here %]
-    for manifest in $(git grep --files-without-match "Private :: Do Not Upload" -- 'py/*/pyproject.toml'); do
-        uv build --out-dir dist/py "$(dirname "$manifest")"
-    done[% endif %][% if 'ts' in here %]
-    for manifest in $(git grep --files-without-match '"private": true' -- 'ts/*/package.json'); do
-        (
-            cd "$(dirname "$manifest")"
-            bun build --library --outdir dist/lib
-            sed -i "s/workspace:\*/$(jq --raw-output .version package.json)/" dist/lib/package.json # A project it uses, at the version they share.
-            bun pm pack --cwd dist/lib --destination "{{ justfile_directory() }}/dist/ts"
-        )
-    done[% endif %][% elif 'py-api' in here %][% elif 'py' in here %]
-    uv build --out-dir dist/py[% if 'pages' in here %]
-    uv run --locked zensical build --clean --strict[% endif %][% elif 'ts' in here %]
+build *projects:
+    [ $# -gt 0 ] || set -- $(just projects)
+    for project in "$@"; do
+        just "build-${project%%/*}" "$project"
+    done
+    just build-docker "$@"
+[% if 'py' in here %]
+[private]
+[script]
+build-py project:
+    cd "$1"
+    grep --quiet "Private :: Do Not Upload" pyproject.toml || uv build --out-dir "{{ justfile_directory() }}/dist/py" .
+[% endif %][% if 'ts' in here %]
+[private]
+[script]
+build-ts project:
+    cd "$1"
+    if jq --exit-status .private package.json > /dev/null; then exit; fi
     bun build --library --outdir dist/lib
-    bun pm pack --cwd dist/lib --destination "{{ justfile_directory() }}/dist/ts"[% endif %]
+    sed -i "s/workspace:\*/$(jq --raw-output .version package.json)/" dist/lib/package.json # A project it uses, at the version they share.
+    bun pm pack --cwd dist/lib --destination "{{ justfile_directory() }}/dist/ts"
+[% endif %]
+[private]
+projects:
+    @git ls-files 'py/*/pyproject.toml' 'ts/*/package.json' | xargs --no-run-if-empty dirname
+[% elif 'docker' in here -%]
+build: build-docker
+[% elif 'py' in here -%]
+build:
+    uv build --out-dir dist/py[% if 'pages' in here %]
+    uv run --locked zensical build --clean --strict[% endif %]
+[% elif 'ts' in here -%]
+build:
+    bun build --library --outdir dist/lib
+    bun pm pack --cwd dist/lib --destination "$PWD/dist/ts"
+[% endif -%]
 [% if 'docker' in here %]
 # Each Dockerfile's image, started until its HEALTHCHECK passes, then tagged `<project>:dev` after its label
 [private]
 [script]
-build-docker:
-    for file in $(git ls-files '*Dockerfile'); do
+build-docker *projects:
+    git ls-files -- "$@" | { grep 'Dockerfile$' || true; } | while read -r file; do
         (
             image=$(docker build --quiet --file "$file" .) || { docker build --file "$file" .; exit 1; } # Again, to show why.
             name=$(docker inspect --format '{{{{ .Config.Labels.project }}' "$image")
@@ -83,7 +102,8 @@ ci: check && test build
 # Whether the tests catch enough planted mistakes, in each project or in those named. Slow: CI runs it after a merge
 [script]
 mutate *projects:
-    for project in ${@:-$(git ls-files 'py/*/pyproject.toml' 'ts/*/package.json' | xargs --no-run-if-empty dirname)}; do
+    [ $# -gt 0 ] || set -- $(just projects)
+    for project in "$@"; do
         just "mutate-${project%%/*}" "$project"
     done
 [% else -%]
