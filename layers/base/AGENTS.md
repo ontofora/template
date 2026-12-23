@@ -2,6 +2,22 @@
 
 [= name =]: [= description =]
 
+## Map
+
+| Where | Holds |
+| --- | --- |
+[% if 'monorepo' in here %]
+| [= languages | map('regex_replace', '^(.*)$', '`\\1/<name>/`') | join(', ') =] | the projects, by language |
+[% else %]
+| `src/`, `tests/` | the code, and its tests |
+[% endif %]
+| [docs/architecture.md](docs/architecture.md) | the parts and how they connect: read it before a change that touches several |
+| [docs/glossary.md](docs/glossary.md) | the project's words: use them, and add one that the work brings up |
+| [docs/conventions.md](docs/conventions.md) | how to design, name and write: read it before you do |
+| `justfile`, `prek.toml` | the commands, and the checks |
+
+## Rules
+
 - People own every merge and every version tag: pushing `vX.Y.Z` releases.
 - A new clone or worktree first needs `mise install && just setup`. Where `just` is not found, put `mise exec --` before a command, `git commit` too.
 - `just` lists the commands. `just fix` rewrites, `just check` only reads, and `just ci` is what CI runs.
@@ -59,7 +75,3 @@
 - To add a binding: `uvx copier update` in the crate's folder. A service cannot use one yet, as no image has Rust.
 [% endif %]
 [% endif %]
-
-## This project
-
-- What holds only here goes below.

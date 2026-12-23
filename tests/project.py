@@ -15,7 +15,7 @@ EXAMPLES: dict[str, dict[str, Any]] = {
     "py-pkg": {"publish": ["pypi", "pages"]},
     "py-cli": {"publish": ["pypi"]},
     "py-api": {"publish": ["ghcr"]},
-    "ts-pkg": {"publish": ["npm"]},
+    "ts-pkg": {"name": "@example/ts-pkg", "publish": ["npm"]},
     "rs-pkg": {"publish": ["crates-io"]},
     "monorepo": {
         "publish": ["pypi", "npm", "crates-io", "ghcr"],

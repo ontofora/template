@@ -17,6 +17,16 @@ The same [just](https://just.systems/man/en/) commands work in every project, an
 
 A path narrows a command: `just check README.md`, `just test tests/test_a.py`, or in a monorepo `just build py/engine`. Without one, it covers everything; only then does `just test` measure the coverage.
 
+## Where to read
+
+| In each repository | Holds |
+| --- | --- |
+| `README.md` | what it is, and how to use it |
+| `AGENTS.md` | a map, and the rules an agent needs every time |
+| `docs/architecture.md` | the parts, what each is responsible for, and what it uses |
+| `docs/glossary.md` | the project's words |
+| `docs/conventions.md` | how to design, name and write: what no check can tell |
+
 ## Checks
 
 `prek.toml` lists them. `just check` runs them on every file; the git hooks run them on what you commit, and check its message.

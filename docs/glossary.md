@@ -26,7 +26,7 @@ What the template renders: a repository of its own, or a folder in a **monorepo*
 _Avoid_: package (for one that is not published), app
 
 **Sample**:
-The little code and test a new **project** starts with, there to be replaced. Updates leave it alone.
+What a new **project** starts with and is there to be replaced: a little code with its test, and the first lines of its glossary and architecture. Updates leave it alone.
 
 **Monorepo**:
 One repository of several **projects** that change and release together, under one version.

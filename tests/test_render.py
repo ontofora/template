@@ -42,6 +42,13 @@ def test_a_project_that_publishes_nowhere_needs_no_repository(
     assert "repository" not in (tmp_path / "demo/.copier-answers.yml").read_text()
 
 
+def test_only_an_npm_name_can_have_a_scope(template: Path, tmp_path: Path) -> None:
+    scoped = render(template, tmp_path / "ts", kind="ts-pkg", name="@example/demo")
+    assert json.loads((scoped / "package.json").read_text())["name"] == "@example/demo"
+    with pytest.raises(ValueError, match="lower-case words"):
+        render(template, tmp_path / "py", kind="py-pkg", name="@example/demo")
+
+
 def test_projects_join_a_monorepo_and_change_no_other_file(template: Path, tmp_path: Path) -> None:
     monorepo = start(template, tmp_path / "demo", **EXAMPLES["monorepo"])
     fill(template, monorepo, EXAMPLES["monorepo"]["languages"])
@@ -92,7 +99,11 @@ def test_an_update_keeps_the_projects_edit_and_shows_its_own_change(update: Upda
 def test_an_update_leaves_the_samples_to_the_project(update: Update) -> None:
     (update.project / "tests/test_demo.py").write_text("# mine\n")
     (update.layers / "py-pkg/tests/test_[= module =].py").write_text("# theirs\n")
-    assert "tests/" not in update.run()
+    (update.project / "docs/glossary.md").unlink()
+    (update.layers / "base/docs/glossary.md").write_text("# Theirs\n")
+    diff = update.run()
+    assert "tests/" not in diff
+    assert "docs/" not in diff
 
 
 @pytest.mark.parametrize(

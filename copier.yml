@@ -15,7 +15,7 @@ _envops: # Clear of the braces of just, GitHub and git-cliff, and of TOML's [[ ]
   undefined: jinja2.StrictUndefined
 _exclude:
   # A kind's samples: written once, the project's own from then on.
-  - "[% if _copier_operation == 'update' %]/src\n/tests/*\n!/tests/test_monorepo.py[% endif %]"
+  - "[% if _copier_operation == 'update' %]/src\n/tests/*\n!/tests/test_monorepo.py\n/docs/architecture.md\n/docs/glossary.md[% endif %]"
 _skip_if_exists: # The samples of what an update can add, a binding or a site: it brings them once.
   - /docs/site
   - /*/src
@@ -44,7 +44,8 @@ kind:
 name:
   type: str
   help: Its name, lower-case words joined by -
-  validator: "[% if not (name | regex_search('^[a-z][a-z0-9-]*$')) %]lower-case words joined by -[% endif %]"
+  validator: >-
+    [% if not (name | regex_search("^(@[a-z0-9-]+/)?[a-z][a-z0-9-]*$" if kind == "ts-pkg" else "^[a-z][a-z0-9-]*$")) %]lower-case words joined by -[= ", after an npm scope if it has one: @scope/name" if kind == "ts-pkg" else "" =][% endif %]
 description:
   type: str
   help: One sentence on what it does
