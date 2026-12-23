@@ -23,9 +23,9 @@ A path narrows a command: `just check README.md`, `just test tests/test_a.py`, o
 | --- | --- |
 | `README.md` | what it is, and how to use it |
 | `AGENTS.md` | a map, and the rules an agent needs every time |
-| `docs/architecture.md` | the parts, what each is responsible for, and what it uses |
+| `docs/architecture.md` | the parts, what each is responsible for and offers, and the commands that show what uses what |
 | `docs/glossary.md` | the project's words |
-| `docs/conventions.md` | how to design, name and write: what no check can tell |
+| `docs/conventions.md` | how to design, name and write, as far as no check can tell. It grows with the repository, and reviews go by it |
 
 ## Checks
 
@@ -49,6 +49,7 @@ For the rest, each language has its own tool:
 | Types | [ty](https://docs.astral.sh/ty/) | bun | cargo |
 | Dependencies: all declared, all used | [tach](https://docs.gauge.sh) | [knip](https://knip.dev) | cargo |
 | Dead code | [vulture](https://github.com/jendrikseipp/vulture) | knip | cargo |
+| Modules use only what they may of each other, once declared | tach | bun, by a rule in `bunfig.toml` | cargo |
 | No import in a circle | | bun | cargo, between crates |
 | Documentation of what is public | ruff | | cargo |
 | Complexity of a function, at most 15 | [complexipy](https://rohaquinlop.github.io/complexipy/) | bun | clippy |

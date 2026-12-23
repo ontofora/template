@@ -1,6 +1,8 @@
 # Conventions
 
-How we design, name and write here: what no check can tell. A rule that a check could enforce belongs in `just check` instead.
+How we design, name and write here, as far as no check can tell. A review holds each change against it.
+
+It grows with the project: what a review or a mistake teaches becomes a rule here, with its reason. Once a check can enforce a rule, it moves to `just check`; once nobody needs it, it goes.
 
 ## Design
 

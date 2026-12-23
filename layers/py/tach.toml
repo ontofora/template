@@ -1,5 +1,5 @@
 # What a package imports is what its pyproject.toml declares, no more and no less.
-# Rules between a package's own modules go here once it has some: https://docs.gauge.sh/usage/configuration
+# What a package's own modules may use of each other goes here once it has some: https://docs.gauge.sh/usage/configuration
 source_roots = ["[= 'py/*/' if 'monorepo' in here else '' =]src"]
 
 [rules]

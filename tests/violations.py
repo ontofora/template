@@ -42,6 +42,17 @@ def a(value: int) -> int:
     return 0
 '''
 
+# `tool.cli` does use `tool.greeting`.
+MODULES = """source_roots = ["py/*/src"]
+
+[[modules]]
+path = "tool.cli"
+depends_on = []
+
+[[modules]]
+path = "tool.greeting"
+depends_on = []
+"""
 CLIENT = "ts/client/src/index.ts"
 NESTED = (
     "export function a(n: number): number {\n"
@@ -149,6 +160,7 @@ VIOLATIONS = {
         hook("ruff-format", {CORE: f"{DOC}A = {{  }}\n"}),
         hook("ty", {CORE: f'{DOC}A: int = "a"\n'}),
         hook("tach", {CORE: f"{DOC}import fastapi\n\nA = fastapi\n"}),
+        hook("tach-modules", {"tach.toml": MODULES}),
         hook("vulture", {CORE: f'{DOC}\ndef unused() -> None:\n    """A."""\n'}),
         hook("complexipy", {CORE: COMPLEX}),
         hook("hadolint", {"py/core/Dockerfile": "FROM python:latest\nRUN cd /tmp\n"}),

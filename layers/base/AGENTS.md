@@ -11,9 +11,9 @@
 [% else %]
 | `src/`, `tests/` | the code, and its tests |
 [% endif %]
-| [docs/architecture.md](docs/architecture.md) | the parts and how they connect: read it before a change that touches several |
+| [docs/architecture.md](docs/architecture.md) | the parts, what each offers, and how to see what uses what: read it to find where a change belongs |
 | [docs/glossary.md](docs/glossary.md) | the project's words: use them, and add one that the work brings up |
-| [docs/conventions.md](docs/conventions.md) | how to design, name and write: read it before you do |
+| [docs/conventions.md](docs/conventions.md) | how to design, name and write: read it before you do, and when you review |
 | `justfile`, `prek.toml` | the commands, and the checks |
 
 ## Rules

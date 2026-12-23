@@ -38,6 +38,7 @@ hooks = [
     { id = "ruff-format", name = "ruff format", entry = "uv run --locked ruff format --check", language = "system", types = ["python"] },
     { id = "ty", name = "ty", entry = "uv run --locked ty check", language = "system", types = ["python"], pass_filenames = false },
     { id = "tach", name = "tach", entry = "uv run --locked tach check-external", language = "system", files = '(\.pyi?|(^|/)pyproject\.toml)$', pass_filenames = false },
+    { id = "tach-modules", name = "tach, between modules", entry = "uv run --locked tach check", language = "system", files = '(\.pyi?|(^|/)tach\.toml)$', pass_filenames = false },
     { id = "vulture", name = "vulture", entry = "uv run --locked vulture --config vulture.toml", language = "system", files = '(^|/)src/.*\.py$', pass_filenames = false },
     { id = "complexipy", name = "complexipy", entry = "uv run --locked complexipy", language = "system", types = ["python"] },
 ]
