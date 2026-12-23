@@ -55,7 +55,7 @@ The checks they bring, and what runs each:
 
 ## What is in a workspace
 
-A new workspace has no projects yet: each `copier copy … packages/<name>` adds one. A project there has its own source, tests and `pyproject.toml`; the root has the checks and their settings, which cover every project. So `mutmut` is in the root's dev dependencies, and a project's own hold only what it alone needs.
+A new workspace has no projects yet: each `copier copy … packages/<name>` adds one. Pick `docker` with `ws-uv` if one of them will be a service. A project there has its own source, tests and `pyproject.toml`; the root has the checks and their settings, which cover every project. So `mutmut` is in the root's dev dependencies, and a project's own hold only what it alone needs.
 
 The folder is `packages/` for packages and services alike, as in the documentation of uv and bun ("member" is the word for what is in it). It is for one language: uv refuses a folder in `packages/` without a `pyproject.toml`. Projects in several languages each get a repository.
 
