@@ -1,0 +1,12 @@
+{
+  "name": "client",
+  "version": "0.1.0",
+  "description": "A demo.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/example/demo.git"
+  },
+  "type": "module",
+  "exports": "./src/index.ts"
+}

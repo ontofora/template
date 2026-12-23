@@ -1,0 +1,6 @@
+# https://zensical.org/docs/
+[project]
+site_name = "py-pkg"
+site_description = "A demo."
+docs_dir = "docs/site" # The rest of docs/ is for who works on it.
+site_dir = "dist/site"

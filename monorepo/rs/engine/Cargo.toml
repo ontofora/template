@@ -1,0 +1,21 @@
+# https://doc.rust-lang.org/cargo/reference/manifest.html
+[package]
+name = "engine"
+version.workspace = true
+description = "A demo."
+edition = "2024"
+license = "MIT"
+repository = "https://github.com/example/demo"
+include = ["/src", "/LICENSE"]
+
+[dependencies]
+
+[dev-dependencies]
+proptest = "1"
+
+[target.'cfg(false)'.dev-dependencies] # Never built, but a path makes them members of the workspace.
+engine-py = { path = "py" }
+engine-wasm = { path = "wasm" }
+
+[lints]
+workspace = true

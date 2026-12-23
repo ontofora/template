@@ -1,0 +1,48 @@
+#:schema https://www.schemastore.org/prek.json
+# The checks: `just check` runs them on every file, the git hooks on what you commit.
+# Those in the `manual` stage rewrite files: only `just fix` runs them.
+# https://prek.j178.dev/configuration/
+default_install_hook_types = ["pre-commit", "commit-msg"]
+default_stages = ["pre-commit"]
+
+[[repos]]
+repo = "builtin" # https://prek.j178.dev/reference/built-in-hooks/
+hooks = [
+    { id = "check-toml" },
+    { id = "check-yaml" },
+    { id = "check-json" },
+    # A template update that conflicts still reports success: its markers have to fail here.
+    { id = "check-merge-conflict", args = ["--assume-in-merge"] },
+    { id = "check-case-conflict" },
+    { id = "check-executables-have-shebangs" },
+    { id = "check-shebang-scripts-are-executable" },
+    { id = "check-added-large-files", args = ["--enforce-all"] },
+]
+
+[[repos]]
+repo = "local" # Rust. `--locked` fails when Cargo.lock is behind. Only `check` finds an unused dependency: with `--all-targets`, cargo does not look.
+hooks = [
+    { id = "cargo-clippy-fix", name = "cargo clippy --fix", entry = "cargo clippy --quiet --workspace --all-targets --fix --allow-dirty --allow-staged", language = "system", types = ["rust"], pass_filenames = false, stages = ["manual"] },
+    { id = "cargo-fmt-fix", name = "cargo fmt", entry = "cargo fmt --all", language = "system", types = ["rust"], pass_filenames = false, stages = ["manual"] },
+    { id = "cargo-fmt", name = "cargo fmt --check", entry = "cargo fmt --all --check", language = "system", types = ["rust"], pass_filenames = false },
+    { id = "cargo-clippy", name = "cargo clippy", entry = """cargo clippy --quiet --locked --workspace --all-targets --config 'build.warnings="deny"'""", language = "system", files = '(\.rs|Cargo\.(toml|lock)|clippy\.toml)$', pass_filenames = false },
+    { id = "cargo-check", name = "cargo check", entry = """cargo check --quiet --locked --workspace --config 'build.warnings="deny"'""", language = "system", files = '(\.rs|Cargo\.(toml|lock)|clippy\.toml)$', pass_filenames = false },
+    { id = "cargo-deny", name = "cargo deny", entry = "cargo deny --locked check licenses bans sources", language = "system", files = '(Cargo\.(toml|lock)|deny\.toml)$', pass_filenames = false },
+]
+
+[[repos]]
+repo = "local"
+hooks = [
+    # The types are cliff.toml's. git's own merge, revert and fixup messages pass.
+    { id = "conventional-commit", name = "the message starts as `feat: `, `fix: ` or another type in cliff.toml", language = "pygrep", entry = '\A((build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([\w./-]+\))?!?: \S|Merge |Revert "|(fixup|squash|amend)! )', args = ["--negate"], stages = ["commit-msg"] },
+    # Only when committing, as CI checks `main` too. A new project's first commit passes.
+    { id = "not-on-main", name = "a commit goes on a branch: `git switch --create <name>`", entry = """bash -c '[ "$(git branch --show-current)" != main ] || ! git rev-parse --quiet --verify HEAD > /dev/null'""", language = "system", pass_filenames = false, stages = ["commit-msg"] },
+    { id = "betterleaks", name = "betterleaks", entry = "betterleaks --redact --no-banner --log-level=warn", language = "system" },
+    { id = "typos-fix", name = "typos --write-changes", entry = "typos --write-changes", language = "system", types = ["text"], stages = ["manual"] },
+    { id = "rumdl-fix", name = "rumdl check --fix", entry = "rumdl check --fix", language = "system", types = ["markdown"], stages = ["manual"] },
+    { id = "just-fmt-fix", name = "just --fmt", entry = "just --fmt", language = "system", files = '^justfile$', pass_filenames = false, stages = ["manual"] },
+    { id = "rumdl", name = "rumdl", entry = "rumdl check", language = "system", types = ["markdown"] },
+    { id = "typos", name = "typos", entry = "typos", language = "system", types = ["text"] },
+    { id = "just-fmt", name = "just --fmt", entry = "just --fmt --check", language = "system", files = '^justfile$', pass_filenames = false },
+    { id = "arbitre", name = "arbitre", entry = "arbitre", language = "system", files = '^\.github/workflows/', pass_filenames = false },
+]

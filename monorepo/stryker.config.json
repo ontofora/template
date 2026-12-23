@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "command",
+  "commandRunner": { "command": "bun test $PROJECT" },
+  "ignorePatterns": [".*", "dist", "py", "rs", "target"],
+  "reporters": ["clear-text"],
+  "tsconfigFile": "none",
+  "thresholds": { "break": 80 }
+}

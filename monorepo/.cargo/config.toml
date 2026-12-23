@@ -1,0 +1,3 @@
+# https://doc.rust-lang.org/cargo/reference/config.html
+[registry]
+global-min-publish-age = "7 days" # A compromised release is usually caught within days.

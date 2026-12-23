@@ -1,0 +1,97 @@
+# On a version tag, which a person pushes once `just release` is merged: the same checks as every
+# change, then what the project publishes, then the notes.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+
+defaults:
+  run:
+    shell: bash # Named, a pipe fails when any part of it does.
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          cache: false # Nothing an earlier run left reaches a release.
+      - run: grep -F "## [${GITHUB_REF_NAME#v}]" CHANGELOG.md # `just release` wrote this version.
+      - run: just setup
+      - run: just ci
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: ignore
+
+  # Without a stored token: on PyPI, name this repository, release.yml and the environment `pypi`
+  # as the trusted publisher. https://docs.pypi.org/trusted-publishers/
+  pypi:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: pypi
+    permissions:
+      id-token: write # Proves to PyPI which workflow this is.
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: dist*
+          merge-multiple: true
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist/py/
+
+  # In the repository's settings, set the source of Pages to GitHub Actions.
+  # https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages
+  pages:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: github-pages
+    permissions:
+      pages: write # Replaces the site.
+      id-token: write # Proves to Pages which workflow this is.
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: dist/site/
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+
+  notes: # Last, so that a release on GitHub is one that came out everywhere.
+    needs: [ci, pypi, pages]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # Creates the GitHub release.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          cache: false
+          install_args: git-cliff
+      - run: git-cliff --latest --strip all | gh release create "$GITHUB_REF_NAME" --verify-tag --notes-file -
+        env:
+          GH_TOKEN: ${{ github.token }}

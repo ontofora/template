@@ -1,0 +1,62 @@
+# The project's commands: https://just.systems/man/en/
+# `fix`, `check` and `test` take paths: `just check README.md` checks that file alone.
+
+set default-list
+set positional-arguments
+set shell := ["bash", "-euo", "pipefail", "-c"]
+set script-interpreter := ["bash", "-euo", "pipefail"]
+
+# Installs the dependencies and the git hooks, after `mise install`
+setup:
+    cargo fetch ${CI:+--locked}
+    prek install --scope repo # In a worktree too: git keeps one set of hooks for all.
+
+# Rewrites what a tool can fix, then checks
+fix *paths:
+    -@git ls-files -z --cached --others --exclude-standard --error-unmatch -- "$@" | prek run -qq --stage manual --files0-from /dev/stdin
+    @just check "$@"
+
+# Every check in prek.toml, on what git does not ignore: prints those that fail, and the notes that people left
+check *paths:
+    @git ls-files -z --cached --others --exclude-standard --error-unmatch -- "$@" | prek run --quiet --files0-from /dev/stdin
+    @git grep --untracked -nE '(^|[^`])NOTE:' -- "$@" ':!justfile' || true
+
+# The tests, and how much they cover. With arguments, only the tests they pick, without the coverage
+[script]
+test *args:
+    if [ $# -gt 0 ]; then
+        set -- "${@/#tests\//--test=}" # How cargo names a file in tests/.
+        cargo test --locked "${@%.rs}" | awk '{ print } /^running [1-9]/ { ran = 1 } END { exit !ran }' # cargo passes when no test matches.
+        exit
+    fi
+    cargo llvm-cov --locked --fail-under-lines 95
+    cargo test --locked --doc
+
+# Whether a release can publish it, and its documentation, which docs.rs builds by itself
+build:
+    cargo publish --locked --dry-run --allow-dirty
+    cargo doc --locked --no-deps --config 'build.warnings="deny"'
+
+# Whether the tests catch enough planted mistakes. Slow: CI runs it after a merge
+[script]
+mutate:
+    cargo mutants --output target || [ $? -le 3 ] # 2 and 3: some were missed, or ran too long.
+    jq --exit-status '.caught + .timeout >= 0.8 * (.total_mutants - .unviable) or error("below 80%")' target/mutants.out/outcomes.json > /dev/null
+
+# What CI runs on every change: `check`, `test` and `build`, and that each commit has no secret and a place in the changelog
+ci: check && test build
+    betterleaks git --redact --no-banner --log-level=warn .
+    git-cliff --unreleased > /dev/null
+
+# No dependency with a known vulnerability. CI runs it every day
+audit:
+    cargo deny --locked check advisories
+
+# Writes the next version, read from the commits, into the changelog and the packages. `just release major` picks it
+[script]
+release bump="auto":
+    git-cliff --bump "$1" --output CHANGELOG.md
+    version=$(git-cliff --bump "$1" --bumped-version | tr -d v)
+    sed -i "s/^version = .*/version = \"$version\"/" Cargo.toml
+    cargo update --workspace
+    echo "Commit and merge this, then tag that commit v$version and push the tag: that releases it."

@@ -1,0 +1,81 @@
+# On a version tag, which a person pushes once `just release` is merged: the same checks as every
+# change, then what the project publishes, then the notes.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}
+
+defaults:
+  run:
+    shell: bash # Named, a pipe fails when any part of it does.
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          cache: false # Nothing an earlier run left reaches a release.
+      - run: grep -F "## [${GITHUB_REF_NAME#v}]" CHANGELOG.md # `just release` wrote this version.
+      - run: just setup
+      - run: just ci
+
+  # The first push makes a private package: make it public once, in the package's settings.
+  # https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry
+  ghcr:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write # Pushes the images.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          cache: false
+          install_args: just
+      - run: just build-docker
+      - run: |
+          echo "$TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker image ls --filter label=project --format '{{.Repository}}' | while read -r image; do
+            target="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/$image:${GITHUB_REF_NAME#v}"
+            docker tag "$image:dev" "$target"
+            docker push "$target"
+          done
+        env:
+          TOKEN: ${{ github.token }}
+
+  notes: # Last, so that a release on GitHub is one that came out everywhere.
+    needs: [ci, ghcr]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # Creates the GitHub release.
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          cache: false
+          install_args: git-cliff
+      - run: git-cliff --latest --strip all | gh release create "$GITHUB_REF_NAME" --verify-tag --notes-file -
+        env:
+          GH_TOKEN: ${{ github.token }}

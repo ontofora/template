@@ -1,0 +1,18 @@
+# https://docs.astral.sh/uv/concepts/projects/workspaces/
+[tool.uv.workspace]
+members = ["py/*", "rs/*/py"]
+
+[dependency-groups] # Without versions: uv.lock holds them.
+dev = [
+    "complexipy",
+    "hypothesis",
+    "mutmut",
+    "pytest",
+    "pytest-cov",
+    "pytest-randomly",
+    "ruff",
+    "tach",
+    "ty",
+    "vulture",
+    "maturin[zig]", # Builds the Python bindings of the crates.
+]

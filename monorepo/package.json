@@ -1,0 +1,10 @@
+{
+  "private": true,
+  "workspaces": ["ts/*", "rs/*/wasm"],
+  "devDependencies": {
+    "@stryker-mutator/core": "latest",
+    "@types/bun": "latest",
+    "fast-check": "latest",
+    "knip": "latest"
+  }
+}
