@@ -1,6 +1,6 @@
 # Architecture
 
-The parts, what each is responsible for, and how they work together: enough to find where a change belongs, and what else it touches. How a part works inside is told in its code.
+The parts, what each is responsible for, and how they work together: enough to find where a change belongs, and what else it touches. How a part works inside is told in its code and comments.
 
 ## The parts
 

@@ -6,6 +6,7 @@ A new project passes its own checks, and each check fails on what it is there fo
 import json
 import re
 import shlex
+import shutil
 import tarfile
 import tomllib
 from pathlib import Path
@@ -54,6 +55,7 @@ def example(tmp_path_factory: pytest.TempPathFactory) -> Callable[[str], Path]:
         root, done = shared / name, shared / "done"
         with FileLock(f"{shared}.lock"):
             if not done.exists():
+                shutil.rmtree(shared, ignore_errors=True)  # What a failed setup left.
                 template = copy_template(shared / "template")
                 answers = MIXED if name == "mixed" else EXAMPLES[name]
                 start(template, root, **answers)
@@ -111,6 +113,9 @@ def test_a_release_gives_every_project_its_version(
     (binding,) = (root / "dist/py").glob("engine-0.2.0-*.whl")
     with ZipFile(binding) as wheel:
         assert {"engine/__init__.pyi", "engine/py.typed"} <= set(wheel.namelist())
+    use = 'import engine; print(engine.greet("Ada"))'
+    python = ("uv", "run", "--isolated", "--no-project", "--with", str(binding), "python")
+    assert "Hello, Ada." in tool(root, *python, "-c", use)[1]
     with tarfile.open(root / "dist/ts/engine-0.2.0.tgz") as package:
         assert {"package/node.js", "package/dist/index_bg.wasm"} <= set(package.getnames())
     use = 'import init, { greet } from "engine"; await init(); console.log(greet("Ada"));'

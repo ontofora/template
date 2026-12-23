@@ -49,6 +49,14 @@ def test_only_an_npm_name_can_have_a_scope(template: Path, tmp_path: Path) -> No
         render(template, tmp_path / "py", kind="py-pkg", name="@example/demo")
 
 
+@pytest.mark.parametrize("name", ["demo-", "de--mo", "1demo", "Demo"])
+def test_a_name_is_words_joined_by_single_hyphens(
+    template: Path, tmp_path: Path, name: str
+) -> None:
+    with pytest.raises(ValueError, match="lower-case words"):
+        render(template, tmp_path / "demo", kind="py-pkg", name=name)
+
+
 def test_projects_join_a_monorepo_and_change_no_other_file(template: Path, tmp_path: Path) -> None:
     monorepo = start(template, tmp_path / "demo", **EXAMPLES["monorepo"])
     fill(template, monorepo, EXAMPLES["monorepo"]["languages"])

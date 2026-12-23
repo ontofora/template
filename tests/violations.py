@@ -132,7 +132,13 @@ VIOLATIONS = {
             {"rs/engine/a.txt": "a\n"},
             ("""sed -i '$a const A: \\&str = include_str!("../a.txt");' rs/engine/src/lib.rs""",),
         ),
-        Violation(  # The binding is built from the crate as it is now.
+        # A binding is built from the crate as it is now.
+        Violation(
+            "just test rs/engine/py",
+            "BYE, ADA.",
+            plant=("sed -i s/Hello/Bye/ rs/engine/src/lib.rs",),
+        ),
+        Violation(
             "just test rs/engine/wasm",
             "error: expect(received)",
             plant=("sed -i s/Hello/Bye/ rs/engine/src/lib.rs",),

@@ -28,8 +28,8 @@ kinds: # `when: false`: never asked, but computed for the questions and files be
   when: false
   default: |
     py-pkg: {is: "a Python package, for other projects to import", layers: [py], publishes: [pypi, pages]}
-    py-cli: {is: "a Python command, for the terminal", layers: [py], publishes: [pypi]}
-    py-api: {is: "a Python service with an HTTP API, in an image", layers: [py, docker], publishes: [ghcr]}
+    py-cli: {is: "a Python Typer CLI tool", layers: [py], publishes: [pypi]}
+    py-api: {is: "a Python FastAPI service, in an image", layers: [py, docker], publishes: [ghcr]}
     ts-pkg: {is: "a TypeScript package, for other projects to import", layers: [ts], publishes: [npm]}
     rs-pkg: {is: "a Rust package, for other projects to use", layers: [rs], publishes: [crates-io]}
     monorepo: {is: "several of these in one repository, in one or more languages", layers: [docker], publishes: [pypi, npm, crates-io, ghcr]}
@@ -45,7 +45,7 @@ name:
   type: str
   help: Its name, lower-case words joined by -
   validator: >-
-    [% if not (name | regex_search("^(@[a-z0-9-]+/)?[a-z][a-z0-9-]*$" if kind == "ts-pkg" else "^[a-z][a-z0-9-]*$")) %]lower-case words joined by -[= ", after an npm scope if it has one: @scope/name" if kind == "ts-pkg" else "" =][% endif %]
+    [% if not (name | regex_search(("^(@[a-z0-9-]+/)?" if kind == "ts-pkg" else "^") ~ "[a-z][a-z0-9]*(-[a-z0-9]+)*$")) %]lower-case words joined by -[= ", after an npm scope if it has one: @scope/name" if kind == "ts-pkg" else "" =][% endif %]
 description:
   type: str
   help: One sentence on what it does

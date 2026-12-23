@@ -1,6 +1,6 @@
 # template
 
-Starts a project with its checks, tests, builds and releases in place, and keeps it up to date. It is for whoever wants a project to be reliable from its first commit, as most never add later what they did not start with. [Look at the projects it makes](https://github.com/ontofora/template/tree/renders).
+Starts a project with its checks, tests, builds and releases in place, consistently applied, per best-practices, and keeps it up to date. It is for whoever wants a project to be reliable and disciplined from its first commit. [Look at the projects it makes on the `renders` branch](https://github.com/ontofora/template/tree/renders).
 
 ## Start a project
 
@@ -17,15 +17,14 @@ git add --all && git commit -m "feat: start" && just ci
 | Kind | Makes | Publishes to |
 | --- | --- | --- |
 | `py-pkg` | a Python package, for other projects to import | `pypi`, and its documentation to `pages` |
-| `py-cli` | a Python command, for the terminal | `pypi` |
-| `py-api` | a Python service with an HTTP API, in an image | `ghcr`, GitHub's registry of images |
+| `py-cli` | a Python [Typer](https://typer.tiangolo.com/) CLI tool | `pypi` |
+| `py-api` | a Python [FastAPI](https://fastapi.tiangolo.com/) service, in an image | `ghcr`, GitHub's registry of images |
 | `ts-pkg` | a TypeScript package, for other projects to import | `npm` |
 | `rs-pkg` | a Rust package, for other projects to use | `crates-io` |
 | `monorepo` | several of these in one repository, in one or more languages | `pypi`, `npm`, `crates-io` and `ghcr` |
 
 - **Several packages that release together** are a [monorepo](docs/projects.md#monorepos). So is a Rust package that Python or JavaScript can use too.
 - **Before the first release**, each registry has to trust the repository. The comments in `.github/workflows/release.yml` say how. npm and crates.io want a first version published by hand.
-- **Rust** needs a C compiler to link with.
 - **macOS** is untried: the commands count on GNU's `sed`, `cut`, `paste` and `xargs`.
 - **If `mise install` stops at GitHub's rate limit**, `export GITHUB_TOKEN=$(gh auth token)` first.
 
@@ -41,6 +40,6 @@ git add --all && git commit -m "feat: start" && just ci
 
 ## Read on
 
+- [Glossary](docs/glossary.md): the ubiquitous language used in this repo.
 - [Projects](docs/projects.md): the commands, checks and versions that every project shares.
 - [Architecture](docs/architecture.md): how this repository works, and how to change it.
-- [Glossary](docs/glossary.md): the words these use.
