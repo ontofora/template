@@ -1,39 +1,37 @@
 # template
 
-Starts a project with its checks, tests, builds and releases in place, and keeps it up to date.
-
-[Look at the projects it makes](https://github.com/ontofora/template/tree/renders).
+Starts a project with its checks, tests, builds and releases in place, and keeps it up to date. [Look at the projects it makes](https://github.com/ontofora/template/tree/renders).
 
 ## Start a project
 
-With [mise](https://mise.jdx.dev) and [uv](https://docs.astral.sh/uv/) installed:
+With [uv](https://docs.astral.sh/uv/) installed, and [mise](https://mise.jdx.dev/getting-started.html) activated in your shell:
 
 ```sh
 uvx copier copy https://github.com/ontofora/template.git my-project
-cd my-project && git init && mise trust && mise install && just setup
+cd my-project && git init -b main && mise trust && mise install && just setup
 git add --all && git commit -m "feat: start" && just ci
 ```
 
-[Copier](https://copier.readthedocs.io) asks which **layers** to put together. A layer brings along the ones it builds on.
+[Copier](https://copier.readthedocs.io) asks what kind of project it is, and where a release publishes it, if anywhere:
 
-| Pick | To make | Then, to publish it |
+| Kind | Makes | Publishes to |
 | --- | --- | --- |
-| `py-pkg` | a Python package | `pypi` |
-| `py-api` | a Python service, in an image | `ghcr` |
-| `ws-uv` | a workspace: several Python projects in one repository. Add `docker` if one will be a service | `pypi`, `ghcr` |
+| `py-pkg` | a Python package | `pypi`, once PyPI [trusts](https://docs.pypi.org/trusted-publishers/) the repository's `release.yml` |
+| `py-api` | a Python service, in an image | `ghcr`, GitHub's registry |
+| `workspace` | several projects in one repository | both |
 
 If `mise install` stops at GitHub's rate limit, `export GITHUB_TOKEN=$(gh auth token)` first.
 
 ## Change it later
 
-- **Add a layer:** `copier update --data 'layers=[py-pkg, pypi]'`, naming the old ones too.
-- **Add a project to a workspace:** `copier copy https://github.com/ontofora/template.git packages/<name>`, answering yes to "in a workspace".
-- **Take the template's changes:** Renovate opens a pull request for each release of the template. Copier has merged it with the project's own edits; look for three things:
+- **Add a project to a workspace:** at its root, `uvx copier copy https://github.com/ontofora/template.git packages/<name>`, answering yes to "in a workspace". Then `just setup`.
+- **Publish it after all:** `uvx copier update --defaults --data 'publish=[pypi]'`.
+- **Get the template's changes:** with the [Renovate app](https://github.com/apps/renovate) on the repository, each release of the template arrives as a pull request, merged with the project's own edits. Look for:
     - conflict markers, where both changed a line (the checks fail on them);
     - a file the template dropped or renamed, which goes with the edits made to it;
     - an edit to one of several similar blocks, which can land in another.
 
 ## Read on
 
-- [Conventions](docs/conventions.md): the commands, checks and versions of every project.
-- [Layers](docs/layers.md): how this repository works, and how to add to it.
+- [Conventions](docs/conventions.md): the commands, checks and versions that every project shares.
+- [Layers](docs/layers.md): how this repository works, and how to change it.

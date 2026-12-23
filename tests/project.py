@@ -12,9 +12,9 @@ HERE = Path(__file__).parents[1]
 EXAMPLES = {
     "demo-pkg": ("py-pkg", "pypi"),
     "demo-api": ("py-api", "ghcr"),
-    "demo-ws": ("ws-uv", "docker", "pypi", "ghcr"),
+    "demo-ws": ("workspace", "pypi", "ghcr"),
 }
-"""A project of each kind, by name, with all that it can pick."""
+"""A project of each kind, by name: the kind, and everywhere it can publish."""
 
 
 def isolate(folder: Path) -> None:
@@ -81,10 +81,13 @@ def release(template: Path, version: str) -> None:
     run(template, "git", "tag", version)
 
 
-def render(template: Path, into: Path, *layers: str, in_workspace: bool = False) -> Path:
+def render(
+    template: Path, into: Path, kind: str, *publish: str, in_workspace: bool = False
+) -> Path:
     """Render a project named after its folder."""
     answers = {
-        "layers": list(layers),
+        "kind": kind,
+        "publish": list(publish),
         "name": into.name,
         "description": "A demo.",
         "in_workspace": in_workspace,
@@ -93,14 +96,15 @@ def render(template: Path, into: Path, *layers: str, in_workspace: bool = False)
     return into
 
 
-def add(template: Path, workspace: Path, layer: str, name: str) -> Path:
-    """Add a project to a workspace."""
-    return render(template, workspace / "packages" / name, layer, in_workspace=True)
+def fill(template: Path, workspace: Path) -> None:
+    """Add a package, `core`, and a service, `service`, to a workspace."""
+    for kind, name in (("py-pkg", "core"), ("py-api", "service")):
+        render(template, workspace / "packages" / name, kind, in_workspace=True)
 
 
-def start(template: Path, into: Path, *layers: str) -> Path:
+def start(template: Path, into: Path, kind: str, *publish: str) -> Path:
     """Render a new project in a repository of its own, and commit it."""
-    render(template, into, *layers)
+    render(template, into, kind, *publish)
     run(into, "git", "init", "--quiet", "--initial-branch=main")
     commit(into, "feat: start")
     return into

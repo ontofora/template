@@ -4,7 +4,7 @@ lazy from pathlib import Path
 
 import copier
 import pytest
-from project import EXAMPLES, add, commit, release, render, run, start
+from project import EXAMPLES, commit, fill, release, render, run, start
 
 
 def files(folder: Path) -> dict[str, str]:
@@ -16,21 +16,19 @@ def files(folder: Path) -> dict[str, str]:
     }
 
 
-@pytest.mark.parametrize("layers", EXAMPLES.values())
+@pytest.mark.parametrize("picks", EXAMPLES.values())
 def test_a_project_does_not_name_where_it_came_from(
-    template: Path, tmp_path: Path, layers: tuple[str, ...]
+    template: Path, tmp_path: Path, picks: tuple[str, ...]
 ) -> None:
-    rendered = files(render(template, tmp_path / "demo", *layers))
+    rendered = files(render(template, tmp_path / "demo", *picks))
     del rendered[".copier-answers.yml"]  # Copier's own record does.
     assert [path for path, text in rendered.items() if "ontofora" in text.lower()] == []
 
 
-def test_a_project_joins_a_workspace_and_changes_no_other(template: Path, tmp_path: Path) -> None:
+def test_projects_join_a_workspace_and_change_no_other_file(template: Path, tmp_path: Path) -> None:
     workspace = start(template, tmp_path / "demo", *EXAMPLES["demo-ws"])
-    add(template, workspace, "py-pkg", "core")
-    commit(workspace, "feat: core")
-    add(template, workspace, "py-api", "service")
-    assert run(workspace, "git", "status", "--porcelain")[1] == "?? packages/service/\n"
+    fill(template, workspace)
+    assert run(workspace, "git", "status", "--porcelain")[1] == "?? packages/\n"
 
 
 class Update:

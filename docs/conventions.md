@@ -1,33 +1,33 @@
 # Conventions
 
-What every project from this template has in common, whatever its language.
+What every project from this template shares, whatever its language.
 
 ## Commands
 
-The same [just](https://just.systems/man/en/) commands work in every project, and CI runs nothing else.
+The same [just](https://just.systems/man/en/) commands work in every project, and CI runs them too.
 
-| When | Run | CI runs it |
+| When | Run | In CI |
 | --- | --- | --- |
 | After cloning | `just setup` | |
 | While working | `just fix`, `just test` | |
-| Before pushing | `just ci`: `check`, `history`, `test` and `build` | on every pull request |
-| When the tests may be weak | `just mutate` | after every merge |
-| | `just audit` | every day |
-| To release | `just release` | publishes, once the version is tagged |
-
-`just check` only reads, and is the one place that lists every check (`prek.toml`); the git hooks run the same list.
+| Before pushing | `just ci`: `check`, `history`, `test` and `build` | on every pull request and merge |
+| When you doubt the tests | `just mutate` | after every merge |
+| When you doubt the dependencies | `just audit` | every day |
+| To release | `just release`, commit and merge it, then tag that commit `vX.Y.Z` | the tag publishes |
 
 ## Checks
 
-| No project has | Because of |
-| --- | --- |
-| a secret, in a file or a commit | [betterleaks](https://github.com/betterleaks/betterleaks) |
-| a typo, or broken Markdown | [typos](https://github.com/crate-ci/typos), [rumdl](https://rumdl.dev) |
-| a wrong or unsafe workflow | [arbitre](https://github.com/jdx/arbitre), with [shellcheck](https://www.shellcheck.net) |
-| a commit that the changelog cannot place | [Conventional Commits](https://www.conventionalcommits.org), with [git-cliff](https://git-cliff.org) |
-| an image that breaks good practice, or does not start | [hadolint](https://github.com/hadolint/hadolint), and the image's own `HEALTHCHECK` |
+`prek.toml` lists them. `just check` runs them on every file; the git hooks run them on what you commit, and check its message.
 
-Each language has its own tool for the same concerns:
+| Catches | With |
+| --- | --- |
+| Secrets, in files and in commits | [betterleaks](https://github.com/betterleaks/betterleaks) |
+| Typos and broken Markdown | [typos](https://github.com/crate-ci/typos), [rumdl](https://rumdl.dev) |
+| Wrong or unsafe workflows | [arbitre](https://github.com/jdx/arbitre), [shellcheck](https://www.shellcheck.net) |
+| Commits that have no place in the changelog | [Conventional Commits](https://www.conventionalcommits.org), [git-cliff](https://git-cliff.org) |
+| Images that break good practice, or do not start | [hadolint](https://github.com/hadolint/hadolint), the image's `HEALTHCHECK` |
+
+For the rest, each language has its own tool:
 
 | Concern | Python |
 | --- | --- |
@@ -39,16 +39,18 @@ Each language has its own tool for the same concerns:
 | Complexity of a function, at most 15 | [complexipy](https://rohaquinlop.github.io/complexipy/) |
 | Tests, in random order, covering 95% of the branches | [pytest](https://docs.pytest.org) |
 | Tests of a rule over any input | [hypothesis](https://hypothesis.readthedocs.io) |
-| Planted mistakes caught, at least 80% | [mutmut](https://mutmut.readthedocs.io) |
+| Planted mistakes that the tests catch, at least 80% | [mutmut](https://mutmut.readthedocs.io) |
 | Known vulnerabilities | uv |
 | Documentation site | [Zensical](https://zensical.org) |
 
 ## Versions
 
-`mise.toml` and `pyproject.toml` name what a project uses; `mise.lock` and `uv.lock` hold the exact versions. A new project so starts with the newest, and from then on its own Renovate moves them. Actions and base images have no lock file: the template pins them, and an update brings the next.
+`mise.toml` and `pyproject.toml` name the tools and dependencies; `mise.lock` and `uv.lock` hold their versions. A new project starts with the newest, and Renovate moves them from then on. Actions and base images have no lock file: the template pins them, and its updates move them.
 
 Nothing younger than seven days gets in, as a compromised release is usually found by then.
 
 ## Workspaces
 
-A workspace has one language and one lock file. Its root holds the checks and their settings, for all its projects; each project is a folder in `packages/`, with only its own source, tests and dependencies. Projects in different languages are different repositories.
+Put projects in one repository when they change and release together: they share one version, one tag and one lock file per language. The root holds the checks and their settings. Each project is a folder in `packages/`, with its own source, tests and dependencies.
+
+Projects that release on their own are better off in their own repositories.

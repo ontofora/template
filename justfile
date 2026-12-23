@@ -7,7 +7,7 @@ set positional-arguments
 setup:
     uv sync
 
-# Rewrites what ruff can fix, then checks. The one command that writes
+# Rewrites what ruff can fix, then checks
 fix: && check
     uv run ruff check --fix-only tests
     uv run ruff format tests

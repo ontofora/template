@@ -10,7 +10,7 @@ lazy from pathlib import Path
 
 import pytest
 from filelock import FileLock
-from project import EXAMPLES, add, commit, copy_template, run, start, tool
+from project import EXAMPLES, commit, copy_template, fill, run, start, tool
 from violations import VIOLATIONS, Violation
 
 
@@ -44,8 +44,7 @@ def workspace(tmp_path_factory: pytest.TempPathFactory) -> Path:
         if not done.exists():
             template = copy_template(shared / "template")
             start(template, root, *EXAMPLES[root.name])
-            add(template, root, "py-pkg", "core")
-            add(template, root, "py-api", "service")
+            fill(template, root)
             ready(root)
             done.touch()
     return root
@@ -60,17 +59,17 @@ def passes(project: Path, into: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("name", "layers"),
+    ("name", "picks"),
     [
         ("demo-pkg", EXAMPLES["demo-pkg"]),
         ("demo-api", EXAMPLES["demo-api"]),
-        ("demo-empty", ("ws-uv",)),
+        ("demo-empty", ("workspace",)),
     ],
 )
 def test_a_project_passes_its_own_checks(
-    template: Path, tmp_path: Path, name: str, layers: tuple[str, ...]
+    template: Path, tmp_path: Path, name: str, picks: tuple[str, ...]
 ) -> None:
-    passes(ready(start(template, tmp_path / name, *layers)), tmp_path)
+    passes(ready(start(template, tmp_path / name, *picks)), tmp_path)
 
 
 def test_a_workspace_with_projects_passes_its_own_checks(workspace: Path, tmp_path: Path) -> None:

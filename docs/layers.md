@@ -1,33 +1,39 @@
 # Layers
 
-A layer is one reason for a project to have certain files: a language, a kind of project, a place to publish.
+A project is made of layers: `base`, its kind, the kind's languages and tools, and where it publishes.
 
 | Path | Holds |
 | --- | --- |
-| `copier.yml` | the questions, and every layer with what it builds on |
-| `layers/<layer>/` | the layer's files, laid out as in the project |
-| `render/` | a link to each of those folders, which Copier follows when the project has the layer |
-| `tests/` | the example projects, and a violation for every check |
+| `copier.yml` | the questions, and the kinds with their layers |
+| `layers/<layer>/` | the files that a layer adds, laid out as in the project |
+| `layers/pyproject.toml`, `layers/setup.md` | files that several kinds share, through a link or an include |
+| `render/` | a link to each layer's folder, named so that Copier follows it when the project has the layer |
+| `tests/` | an example of each kind, and a violation for every check |
 
-A file belongs to one layer. When another layer adds to it, the addition stands in that file, behind `if '<layer>' in here`: `layers/base/justfile` shows every language's part of a command.
+Each file belongs to one layer. What another layer adds to it stands in that file, behind `if '<layer>' in here`. So `layers/base/justfile` shows a command for every language, and a layer that only adds to other files, such as `pypi`, has no folder.
 
-## Change a layer
+## Make a change
 
-`just render` writes the example projects into `renders/`, to look at. `just test` takes seconds; `just test-projects` runs the examples' own checks, and takes a minute and docker. A pull request shows its examples on the branch `renders-pr-<number>`.
+`just render` writes the examples into `renders/`, to look at. `just test` takes seconds; `just test-projects` runs the examples' own checks, and takes a minute and docker. A pull request shows its examples on the branch `renders-pr-<number>`.
 
 - A tool's configuration links to its official documentation.
 - A new check comes with a violation it must catch, in `tests/violations.py`.
 - Copier tasks and migrations are out: Renovate does not run them.
 
-## Add a layer
+## Add a kind
 
 Add one when a first project needs it.
 
-1. Add it to `catalog` in `copier.yml`.
-2. Put its files in `layers/<layer>/`, and link that folder in `render/`. A layer that only adds to other files needs neither.
-3. For a language, fill in the commands of `layers/base/justfile` and a column in [Conventions](conventions.md#checks).
-4. Add an example to `tests/project.py`.
+1. A line in `kinds` in `copier.yml`.
+2. Its files in `layers/<kind>/`, and a link in `render/`.
+3. An example in `tests/project.py`, and a row in the README.
+
+Its first project in a new language also brings that language's layer:
+
+1. Its settings in `layers/<language>/`, and a link in `render/`.
+2. Its part of the files in `layers/base/`: the `justfile`, `prek.toml`, `mise.toml`, `.gitignore`, `AGENTS.md` and, to publish, `release.yml`.
+3. A column in [Conventions](conventions.md#checks).
 
 ## Release
 
-`just release` writes the next version into `CHANGELOG.md`. Commit it, and tag the merged commit `vX.Y.Z`: each project then gets its pull request. A commit that drops or renames a file says so in its subject, as those lose a project's edits.
+As in the projects: `just release`, then tag the merged commit. Each project then gets its pull request. A commit that drops or renames a file says so in its subject, as that loses a project's edits.

@@ -19,12 +19,12 @@
 ## Python
 
 - uv runs everything (`uv run`, `uv add`), never pip.
-- The tests cover at least 95% of the branches, and catch at least 80% of the mistakes mutmut plants (`just mutate`). Where a rule holds for any input, test it with hypothesis.
+- `just test` fails on too little branch coverage, `just mutate` on too many planted mistakes missed. Where a rule holds for any input, test it with hypothesis.
 [% endif -%]
-[% if 'ws-uv' in here %]
+[% if 'workspace' in here %]
 ## Workspace
 
 - Each project, a package or a service, is `packages/<name>`, with its own `pyproject.toml`, `src/` and `tests/`. The root's `pyproject.toml` and settings bring every check to all of them; a project's own names only what it alone needs.
-- `copier copy <this template> packages/<name>` adds a project: answer yes to "in a workspace". A service first needs the `docker` layer at the root.
+- To add a project: `uvx copier copy <the _src_path in .copier-answers.yml> packages/<name>`, answering yes to "in a workspace", then `just setup`.
 - A project may use another (`uv add --package <name> <other>`), but not a service, and not in a circle.
 [% endif -%]

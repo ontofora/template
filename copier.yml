@@ -16,31 +16,22 @@ _exclude:
   # Samples: written once, the project's own from then on.
   - "[% if _copier_operation == 'update' %]/src\n/tests/test_[= module =].py\n/docs/site[% endif %]"
 
-# A question with `when: false` is never asked: its default is a value computed for the files.
-
-# Every layer: what it adds, and the layers it brings along. README.md names the tools.
-catalog:
+# The kinds of project, each with the layers it is made of and where it can publish.
+kinds: # `when: false`: never asked, but computed for the questions and files below.
   type: yaml
   when: false
   default: |
-    base: {adds: "commands, checks and workflows that every project has", builds_on: []}
-    docker: {adds: "checks, builds and starts each Dockerfile's image", builds_on: [base]}
-    ghcr: {adds: "publishes the images to GitHub's registry", builds_on: [base, docker]}
-    py: {adds: "Python and its checks", builds_on: [base]}
-    pypi: {adds: "publishes the packages to PyPI", builds_on: [base, py]}
-    ws-uv: {adds: "a workspace of Python projects", builds_on: [base, py]}
-    py-pkg: {adds: "a Python package", builds_on: [base, py]}
-    py-api: {adds: "a Python service", builds_on: [base, docker, py]}
+    py-pkg: {is: "a Python package", layers: [py], publishes: [pypi]}
+    py-api: {is: "a Python service, in an image", layers: [py, docker], publishes: [ghcr]}
+    workspace: {is: "several projects in one repository", layers: [py, docker], publishes: [pypi, ghcr]}
 
-layers:
+kind:
   type: str
-  help: What is it? The layers it builds on come along.
-  multiselect: true
+  help: What is it?
   choices: |
-    #% for name, layer in catalog.items() | reverse
-    "[= name =]: [= layer.adds =]": [= name =]
+    #% for name, kind in kinds.items()
+    "[= name =]: [= kind.is =]": [= name =]
     #% endfor
-  validator: "[% if not layers %]pick at least one[% endif %]"
 name:
   type: str
   help: Its name, lower-case words joined by -
@@ -51,8 +42,16 @@ description:
   validator: "[% if not description or '\"' in description %]one sentence, no double quotes[% endif %]"
 in_workspace:
   type: bool
-  help: Is it a new project in a workspace, whose root has the layers it builds on?
+  help: Is it a new project in a workspace?
   default: false
+  when: "[= kind != 'workspace' =]"
+publish:
+  type: str
+  help: Where does a release publish it?
+  multiselect: true
+  choices: "[= kinds[kind].publishes | to_json =]"
+  default: []
+  when: "[= not in_workspace =]" # The workspace's root publishes for its projects.
 
 # The name as Python writes it in an import: `my-service` is imported as `my_service`.
 module:
@@ -60,12 +59,9 @@ module:
   when: false
   default: "[= name | replace('-', '_') =]"
 
-# Every layer this project gets: the picked ones and all they build on. `if 'docker' in here` in a
-# file asks whether `docker` is one. A project in a workspace gets only the picked ones, as the
-# workspace's root has the others.
+# Every layer that writes in this project: a file asks `if 'docker' in here`. In a workspace the root
+# has the others.
 here:
   type: yaml
   when: false
-  default: |
-    #% set below = [] if in_workspace else layers | map('extract', catalog, 'builds_on') | sum(start=[])
-    [= catalog | select('in', layers + below) | list | to_json =]
+  default: "[= ([kind] if in_workspace else ['base', kind] + kinds[kind].layers + publish) | to_json =]"
