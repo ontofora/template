@@ -9,7 +9,7 @@ What a **project** is, such as a Python package: the first thing the template as
 _Avoid_: type, template, flavour
 
 **Layer**:
-The files that one answer adds to a **project**: for its **kind**, a language, a tool or a place to publish. People answer; the layers follow.
+Files that a **project** gets together: `base` for every project, the others for its **kind**, a language, a tool or a place to publish. People answer; the layers follow.
 _Avoid_: module, feature, component
 
 **Example**:
@@ -37,7 +37,7 @@ A thin crate that lets another language use a crate. It converts; the crate does
 _Avoid_: wrapper, port
 
 **Check**:
-A rule that a tool enforces on the files, without running the **project**.
+A rule that a tool enforces on a **project**.
 _Avoid_: gate, lint (one sort of check)
 
 **Planted mistake**:

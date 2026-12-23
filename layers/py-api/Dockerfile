@@ -15,6 +15,7 @@ FROM gcr.io/distroless/cc-debian13:nonroot@sha256:147226966a55b5d45e282d5c504872
 COPY --from=build /python /python
 COPY --from=build /app/.venv /app/.venv
 ENV [= module | upper =]_HOST=0.0.0.0 [= module | upper =]_PORT=8000 PYTHONUNBUFFERED=1
+# The name that `just build` gives the image.
 LABEL project=[= name =]
 EXPOSE 8000
 HEALTHCHECK --start-period=30s --start-interval=1s \

@@ -1,4 +1,4 @@
-# Layers
+# Architecture
 
 A project is made of layers: `base`, its kind, the kind's languages and tools, and where it publishes.
 
@@ -38,7 +38,7 @@ The first kind in a new language also needs a layer for that language:
 1. Its settings in `layers/<language>/`, a link in `render/`, and a choice in `languages` in `copier.yml`.
 2. Its commands in `layers/just/`, and its part of what `git grep "'rs' in here"` shows.
 3. Its manifest in `layers/`, with a link in `layers/monorepo/`.
-4. A column in [Conventions](conventions.md#checks).
+4. A column in [Projects](projects.md#checks).
 
 ## Add a question
 

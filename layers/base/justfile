@@ -1,5 +1,5 @@
 # The project's commands: https://just.systems/man/en/
-# Paths after `fix` or `check` narrow it to the checks of those files, after `test` to the tests in them[= ', and after `build` or `mutate` to those projects' if 'monorepo' in here else '' =].
+# [= '`fix`, `check`, `test`, `build` and `mutate`' if 'monorepo' in here else '`fix`, `check` and `test`' =] take paths: `just check README.md` checks that file alone.
 
 set default-list
 set positional-arguments

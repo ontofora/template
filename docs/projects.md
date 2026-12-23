@@ -1,6 +1,6 @@
-# Conventions
+# Projects
 
-What every project from this template shares, whatever its language.
+What every project from this template shares, whatever its language. The map in a project's `AGENTS.md` says where to read what.
 
 ## Commands
 
@@ -17,19 +17,9 @@ The same [just](https://just.systems/man/en/) commands work in every project, an
 
 A path narrows a command: `just check README.md`, `just test tests/test_a.py`, or in a monorepo `just build py/engine`. Without one, it covers everything; only then does `just test` measure the coverage.
 
-## Where to read
-
-| In each repository | Holds |
-| --- | --- |
-| `README.md` | what it is, and how to use it |
-| `AGENTS.md` | a map, and the rules an agent needs every time |
-| `docs/architecture.md` | the parts, what each is responsible for and offers, and the commands that show what uses what |
-| `docs/glossary.md` | the project's words |
-| `docs/conventions.md` | how to design, name and write, as far as no check can tell. It grows with the repository, and reviews go by it |
-
 ## Checks
 
-`prek.toml` lists them. `just check` runs them on every file; the git hooks run them on what you commit, and check its message.
+`just check` runs those in `prek.toml` on every file; the git hooks run them on what you commit, and check its message.
 
 | Catches | With |
 | --- | --- |

@@ -8,4 +8,6 @@ minimum_release_age = "7d"
 [tools]
 git-cliff = "latest"
 just = "latest"
+rumdl = "latest"
+typos = "latest"
 uv = "latest"

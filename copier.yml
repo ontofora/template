@@ -10,7 +10,7 @@ _envops: # Clear of the braces of just, GitHub and git-cliff, and of TOML's [[ ]
   comment_start_string: "[#%"
   comment_end_string: "%#]"
   trim_blocks: true # An [% if %] on a line of its own leaves no line behind.
-  line_statement_prefix: "#%" # A comment, for ruff.toml, which this repository reads too.
+  line_statement_prefix: "#%" # A comment, for the settings that this repository reads too.
   keep_trailing_newline: true
   undefined: jinja2.StrictUndefined
 _exclude:

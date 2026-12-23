@@ -7,13 +7,16 @@ set positional-arguments
 setup:
     uv sync
 
-# Rewrites what ruff can fix, then checks
+# Rewrites what a tool can fix, then checks
 fix: && check
+    rumdl check --fix --quiet README.md AGENTS.md docs
     uv run ruff check --fix-only tests
     uv run ruff format tests
 
-# Lint, format and types
+# The tests' lint, format and types, and the documents. A project's own checks run in `test-projects`
 check:
+    rumdl check --quiet README.md AGENTS.md docs
+    typos README.md AGENTS.md docs
     uv run --locked ruff check tests
     uv run --locked ruff format --check tests
     uv run --locked ty check tests
