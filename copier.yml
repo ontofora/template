@@ -14,7 +14,7 @@ _envops: # Clear of the braces of just, GitHub and git-cliff, and of TOML's [[ ]
   undefined: jinja2.StrictUndefined
 _exclude:
   # Samples: written once, the project's own from then on.
-  - "[% if _copier_operation == 'update' %]/src\n/tests/test_[= module =].py\n/tests/index.test.ts\n/docs/site[% endif %]"
+  - "[% if _copier_operation == 'update' %]/src\n/tests/test_[= module =].py\n/tests/index.test.ts\n/tests/greet.rs\n/docs/site\n/*/src\n/*/tests\n/py/*.pyi[% endif %]"
 
 # The kinds of project, each with the layers it is made of and where it can publish.
 kinds: # `when: false`: never asked, but computed for the questions and files below.
@@ -25,7 +25,8 @@ kinds: # `when: false`: never asked, but computed for the questions and files be
     py-cli: {is: "a Python command, for the terminal", layers: [py], publishes: [pypi]}
     py-api: {is: "a Python service with an HTTP API, in an image", layers: [py, docker], publishes: [ghcr]}
     ts-pkg: {is: "a TypeScript package, for other projects to import", layers: [ts], publishes: [npm]}
-    monorepo: {is: "several of these in one repository, in Python, TypeScript or both", layers: [docker], publishes: [pypi, npm, ghcr]}
+    rs-pkg: {is: "a Rust package, for other projects to use", layers: [rs], publishes: [crates-io]}
+    monorepo: {is: "several of these in one repository, in one or more languages", layers: [docker], publishes: [pypi, npm, crates-io, ghcr]}
 
 kind:
   type: str
@@ -51,9 +52,16 @@ languages:
   type: str
   help: Which languages will its projects have?
   multiselect: true
-  choices: {Python: py, TypeScript: ts}
+  choices: {Python: py, TypeScript: ts, Rust: rs}
   validator: "[% if not languages %]pick at least one[% endif %]"
   when: "[= kind == 'monorepo' =]"
+bindings:
+  type: str
+  help: Which languages is it for, besides Rust? The monorepo needs Python or TypeScript for them
+  multiselect: true
+  choices: {Python: rs-py, JavaScript through WebAssembly: rs-wasm}
+  default: []
+  when: "[= kind == 'rs-pkg' and in_monorepo =]"
 publish:
   type: str
   help: Where does a release publish it?
@@ -81,7 +89,7 @@ here:
   when: false
   default: |
     #% if in_monorepo
-    [= [kind] | to_json =]
+    [= ([kind] + bindings) | to_json =]
     #% else
     [= (['base', kind] + kinds[kind].layers + publish + (languages if kind == 'monorepo' else [])) | to_json =]
     #% endif

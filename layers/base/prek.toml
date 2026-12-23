@@ -53,7 +53,19 @@ hooks = [
     { id = "knip", name = "knip", entry = "bun --bun knip", language = "system", files = '(\.[jt]sx?|(^|/)package\.json)$', pass_filenames = false },
 ]
 [% endif -%]
-
+[% if 'rs' in here %]
+[% set crates = '^rs/.*' if 'monorepo' in here else '' -%]
+[[repos]]
+repo = "local" # Rust. `--locked` fails when Cargo.lock is behind. Only `check` finds an unused dependency: with `--all-targets`, cargo does not look.
+hooks = [
+    { id = "cargo-clippy-fix", name = "cargo clippy --fix", entry = "cargo clippy --quiet --workspace --all-targets --fix --allow-dirty --allow-staged", language = "system", types = ["rust"], pass_filenames = false, stages = ["manual"] },
+    { id = "cargo-fmt-fix", name = "cargo fmt", entry = "cargo fmt --all", language = "system", types = ["rust"], pass_filenames = false, stages = ["manual"] },
+    { id = "cargo-fmt", name = "cargo fmt --check", entry = "cargo fmt --all --check", language = "system", types = ["rust"], pass_filenames = false },
+    { id = "cargo-clippy", name = "cargo clippy", entry = """cargo clippy --quiet --locked --workspace --all-targets --config 'build.warnings="deny"'""", language = "system", files = '[= crates =](\.rs|Cargo\.(toml|lock)|clippy\.toml)$', pass_filenames = false },
+    { id = "cargo-check", name = "cargo check", entry = """cargo check --quiet --locked --workspace --config 'build.warnings="deny"'""", language = "system", files = '[= crates =](\.rs|Cargo\.(toml|lock)|clippy\.toml)$', pass_filenames = false },
+    { id = "cargo-deny", name = "cargo deny", entry = "cargo deny --locked check licenses bans sources", language = "system", files = '[= crates =](Cargo\.(toml|lock)|deny\.toml)$', pass_filenames = false },
+]
+[% endif %]
 [[repos]]
 repo = "local"
 hooks = [

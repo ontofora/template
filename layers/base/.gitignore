@@ -11,6 +11,9 @@ node_modules/
 .stryker-tmp/
 reports/
 #% endif
+#% if 'rs' in here
+target/
+#% endif
 .claude/worktrees/
 .env
 dist/

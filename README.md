@@ -16,22 +16,25 @@ git add --all && git commit -m "feat: start" && just ci
 
 | Kind | Makes | Publishes to |
 | --- | --- | --- |
-| `py-pkg` | a Python package, for other projects to import | `pypi` |
+| `py-pkg` | a Python package, for other projects to import | `pypi`, and its documentation to `pages` |
 | `py-cli` | a Python command, for the terminal | `pypi` |
 | `py-api` | a Python service with an HTTP API, in an image | `ghcr`, GitHub's registry of images |
 | `ts-pkg` | a TypeScript package, for other projects to import | `npm` |
-| `monorepo` | several of these in one repository, in Python, TypeScript or both | all of them |
+| `rs-pkg` | a Rust package, for other projects to use | `crates-io` |
+| `monorepo` | several of these in one repository, in one or more languages | all of them |
 
-PyPI and npm first have to trust the repository's `release.yml`: [PyPI](https://docs.pypi.org/trusted-publishers/), [npm](https://docs.npmjs.com/trusted-publishers).
-
-If `mise install` stops at GitHub's rate limit, `export GITHUB_TOKEN=$(gh auth token)` first.
+- **Several packages that release together** are a [monorepo](docs/conventions.md#monorepos). So is a Rust package that Python or JavaScript can use too.
+- **Before the first release**, each registry has to trust the repository. The comments in `.github/workflows/release.yml` say how. npm and crates.io want a first version published by hand.
+- **Rust** needs a C compiler to link with.
+- **If `mise install` stops at GitHub's rate limit**, `export GITHUB_TOKEN=$(gh auth token)` first.
 
 ## Change it later
 
-- **Add a project to a monorepo:** at its root, `uvx copier copy https://github.com/ontofora/template.git <language>/<name>`, as `py/engine` or `ts/client`, answering yes to "in a monorepo". Then `just setup`.
-- **Publish it after all:** `uvx copier update --defaults --data 'publish=[pypi]'`.
+- **Add a project to a monorepo:** at its root, `uvx copier copy https://github.com/ontofora/template.git <language>/<name>`, as `py/engine`, answering yes to "in a monorepo". Then `just setup`.
+- **Publish it after all:** `uvx copier update --skip-answered --data 'publish=[pypi]'`.
 - **Get the template's changes:** with the [Renovate app](https://github.com/apps/renovate) on the repository, each release of the template arrives as a pull request, merged with the project's own edits. Look for:
-  - conflict markers, where both changed a line (the checks fail on them);
+  - a new tool or dependency: the checks fail until you run `mise install && just setup` and commit the lock files;
+  - conflict markers, where both changed a line: the checks fail on them;
   - a file the template dropped or renamed, which goes with the edits made to it;
   - an edit to one of several similar blocks, which can land in another.
 
@@ -39,3 +42,4 @@ If `mise install` stops at GitHub's rate limit, `export GITHUB_TOKEN=$(gh auth t
 
 - [Conventions](docs/conventions.md): the commands, checks and versions that every project shares.
 - [Layers](docs/layers.md): how this repository works, and how to change it.
+- [Glossary](docs/glossary.md): the words these use.

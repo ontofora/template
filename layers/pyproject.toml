@@ -1,7 +1,7 @@
 #% if 'monorepo' in here
 # https://docs.astral.sh/uv/concepts/projects/workspaces/
 [tool.uv.workspace]
-members = ["py/*"]
+members = ["py/*"[= ', "rs/*/py"' if 'rs' in here else '' =]]
 
 #% else
 [build-system]
@@ -64,6 +64,9 @@ dev = [
     "tach",
     "ty",
     "vulture",
+#% endif
+#% if 'rs' in here
+    "maturin[zig]", # Builds the Python bindings of the crates.
 #% endif
 #% if 'pages' in here
     "zensical", # Builds docs/site.

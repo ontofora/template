@@ -3,7 +3,7 @@
   "testRunner": "command",
   "commandRunner": { "command": "bun test[= ' $PROJECT' if 'monorepo' in here else '' =]" },[% if 'monorepo' not in here %]
   "mutate": ["src/**/*.ts"],[% endif %]
-  "ignorePatterns": [".*", "dist", "py"],
+  "ignorePatterns": [".*", "dist", "py", "rs", "target"],
   "reporters": ["clear-text"],
   "tsconfigFile": "none",
   "thresholds": { "break": 80 }

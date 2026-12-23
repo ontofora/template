@@ -4,7 +4,7 @@ minimumReleaseAge = 604800 # Seven days, in seconds: a compromised release is us
 
 [test]
 coverageThreshold = 0.95
-randomize = true # No test leans on another. A failure names its seed.
+[= 'coveragePathIgnorePatterns = ["**/dist/**"] # What wasm-bindgen writes.\n' if 'rs' in here else '' =]randomize = true # No test leans on another. A failure names its seed.
 
 [fmt]
 printWidth = 100

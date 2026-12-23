@@ -8,14 +8,19 @@ import re
 import shlex
 import tarfile
 import tomllib
+from pathlib import Path
+from tempfile import gettempdir
 from zipfile import ZipFile
 lazy from collections.abc import Callable
-lazy from pathlib import Path
 
 import pytest
 from filelock import FileLock
-from project import EXAMPLES, commit, copy_template, fill, render, run, start, tool
+from project import EXAMPLES, LANGUAGES, commit, copy_template, fill, render, run, start, tool
 from violations import VIOLATIONS, Violation
+
+TOOLS = Path(gettempdir()) / "template-tools.lock"
+MONOREPOS = {"demo-ws": LANGUAGES, "demo-mixed": ["py", "ts"]}
+"""The languages of the monorepos; each has a project of every kind in those."""
 
 
 def just(project: Path, recipe: str) -> None:
@@ -25,7 +30,8 @@ def just(project: Path, recipe: str) -> None:
 
 def ready(project: Path) -> Path:
     """Install what a new project needs, which writes its lock files, and commit those."""
-    run(project, "mise", "install")
+    with FileLock(TOOLS):  # rustup, which mise uses, cannot install twice at once.
+        run(project, "mise", "install")
     tool(project, "just", "setup")
     commit(project, "chore: lock")
     return project
@@ -41,7 +47,7 @@ def clone(project: Path, into: Path) -> Path:
 
 @pytest.fixture(scope="session")
 def example(tmp_path_factory: pytest.TempPathFactory) -> Callable[[str], Path]:
-    """An example by its name, set up once for all test processes; the monorepo has projects."""
+    """An example by its name, set up once for all test processes."""
 
     def get(name: str) -> Path:
         shared = tmp_path_factory.getbasetemp().parent / f"shared-{name}"
@@ -49,9 +55,12 @@ def example(tmp_path_factory: pytest.TempPathFactory) -> Callable[[str], Path]:
         with FileLock(f"{shared}.lock"):
             if not done.exists():
                 template = copy_template(shared / "template")
-                start(template, root, *EXAMPLES[name])
-                if name == "demo-ws":
-                    fill(template, root)
+                if name in MONOREPOS:
+                    languages = MONOREPOS[name]
+                    start(template, root, *EXAMPLES["demo-ws"], languages=languages)
+                    fill(template, root, languages)
+                else:
+                    start(template, root, *EXAMPLES[name])
                 ready(root)
                 done.touch()
         return root
@@ -74,7 +83,7 @@ def test_a_project_passes_its_own_checks(
     passes(example(name), tmp_path)
 
 
-@pytest.mark.parametrize("language", ["py", "ts"])
+@pytest.mark.parametrize("language", LANGUAGES)
 def test_an_empty_monorepo_passes_its_own_checks(
     template: Path, tmp_path: Path, language: str
 ) -> None:
@@ -89,24 +98,27 @@ def test_a_release_gives_every_project_its_version(
     root = clone(example("demo-ws"), tmp_path)
     run(root, "git", "tag", "v0.1.0")
     render(template, root / "ts/web", "ts-pkg", in_monorepo=True)
-    tool(root, "uv", "add", "--package", "tool", "core")
-    tool(root / "ts/web", "bun", "add", "client")
+    render(template, root / "rs/words", "rs-pkg", in_monorepo=True)
+    tool(root, "cargo", "add", "--package", "engine", "words")
+    tool(root, "uv", "add", "--package", "tool", "core", "engine")
+    tool(root / "ts/web", "bun", "add", "client", "engine")
     commit(root, "feat!: use each other")
     just(root, "release")
     just(root, "setup")  # Fails on a lock file that is behind.
     just(root, "build")
     with ZipFile(root / "dist/py/tool-0.2.0-py3-none-any.whl") as wheel:
-        assert (
-            "Requires-Dist: core==0.2.0\n" in wheel.read("tool-0.2.0.dist-info/METADATA").decode()
-        )
+        metadata = wheel.read("tool-0.2.0.dist-info/METADATA").decode()
+    needs = re.findall("Requires-Dist: (.*)\n", metadata)
+    assert needs == ["core==0.2.0", "engine==0.2.0", "typer>=0.29"]
+    assert len(list((root / "dist/py").glob("engine-0.2.0-*.whl"))) == 1
     with tarfile.open(root / "dist/ts/web-0.2.0.tgz") as package:
         manifest = package.extractfile("package/package.json")
         assert manifest is not None
-        assert json.load(manifest)["dependencies"] == {"client": "0.2.0"}
+        assert json.load(manifest)["dependencies"] == {"client": "0.2.0", "engine": "0.2.0"}
 
 
 @pytest.mark.parametrize(
-    "violation", VIOLATIONS, ids=lambda each: f"{each.command.split()[-1]}: {each.says.strip()}"
+    "violation", VIOLATIONS, ids=lambda each: f"{each.example}: {each.command}: {each.says.strip()}"
 )
 def test_a_check_catches(
     violation: Violation, example: Callable[[str], Path], tmp_path: Path

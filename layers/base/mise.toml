@@ -16,6 +16,12 @@ uv = "latest" # It brings Python (.python-version) and the Python tools (uv.lock
 #% if 'ts' in here
 bun = "latest"
 #% endif
+#% if 'rs' in here
+rust = { version = "latest", profile = "minimal", components = ["clippy", "llvm-tools", "rustfmt"][= ', targets = ["wasm32-unknown-unknown"]' if 'ts' in here else '' =] }
+"aqua:taiki-e/cargo-llvm-cov" = "latest"
+cargo-deny = "latest"
+"github:sourcefrog/cargo-mutants" = "latest"
+#% endif
 just = "latest"
 prek = "latest"
 git-cliff = "latest"

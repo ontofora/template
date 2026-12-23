@@ -6,8 +6,9 @@ WORKDIR /app
 COPY .python-version .
 RUN uv python install
 COPY . .
+# Frozen, as checking the lock takes every project's manifest: `just check` does that.
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --locked --no-dev --no-editable --package [= name =]
+    uv sync --frozen --no-dev --no-editable --package [= name =]
 
 # Only Python and the service: no shell, no package manager, no root.
 FROM gcr.io/distroless/cc-debian13:nonroot@sha256:147226966a55b5d45e282d5c504872f2b0abcc2ef2a3a7eba44f8e175f872bdd

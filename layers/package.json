@@ -1,7 +1,7 @@
 {
 [%- if 'monorepo' in here %]
   "private": true,
-  "workspaces": ["ts/*"]
+  "workspaces": ["ts/*"[= ', "rs/*/wasm"' if 'rs' in here else '' =]]
 [%- else %]
   "name": "[= name =]",
   "version": "0.1.0",

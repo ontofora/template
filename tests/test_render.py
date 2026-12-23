@@ -28,7 +28,7 @@ def test_a_project_does_not_name_where_it_came_from(
 def test_projects_join_a_monorepo_and_change_no_other_file(template: Path, tmp_path: Path) -> None:
     monorepo = start(template, tmp_path / "demo", *EXAMPLES["demo-ws"])
     fill(template, monorepo)
-    assert run(monorepo, "git", "status", "--porcelain")[1] == "?? py/\n?? ts/\n"
+    assert run(monorepo, "git", "status", "--porcelain")[1] == "?? py/\n?? rs/engine/\n?? ts/\n"
 
 
 class Update:

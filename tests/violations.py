@@ -1,7 +1,7 @@
 """A violation for each check a project gets.
 
-Each is planted in its own copy of an example: unless it names another, the monorepo, which has a
-project of every kind (`fill` in project.py).
+Each is planted in its own copy of an example: unless it names another, a monorepo of Python and
+TypeScript, which has a project of every kind in those (`fill` in project.py).
 """
 
 from dataclasses import dataclass, field
@@ -19,13 +19,17 @@ class Violation:
     """The files that plant it, by path."""
     plant: tuple[str, ...] = ()
     """The commands that plant it, after the files."""
-    example: str = "demo-ws"
+    example: str = "demo-mixed"
     """The example to plant it in."""
 
 
-def hook(name: str, files: dict[str, str], *plant: str, says: str = "") -> Violation:
+def hook(
+    name: str, files: dict[str, str], *plant: str, says: str = "", example: str = "demo-mixed"
+) -> Violation:
     """Build a violation that a hook catches."""
-    return Violation(f"prek run --all-files {name}", says or f"hook id: {name}\n", files, plant)
+    return Violation(
+        f"prek run --all-files {name}", says or f"hook id: {name}\n", files, plant, example
+    )
 
 
 def history(says: str, message: str, text: str = "a\n") -> Violation:
@@ -58,7 +62,55 @@ NESTED = (
 )
 LINES = '    console.log("never run");\n' * 30
 
+CRATE = "src/lib.rs"
+CRATE_DOC = "//! A.\n\n"
+RUST_BRANCHES = "".join(f"    if n > {each} {{\n        m += n;\n    }}\n" for each in range(16))
+
+
+def rust(
+    command: str, says: str, crate: str = "", files: dict[str, str] | None = None, *plant: str
+) -> Violation:
+    """Build a violation in the example of a crate, whose `src/lib.rs` becomes `crate`."""
+    library = {CRATE: CRATE_DOC + crate} if crate else {}
+    return Violation(command, says, library | (files or {}), plant, "demo-rs")
+
+
+CLIPPY = "prek run --all-files cargo-clippy"
 VIOLATIONS = [
+    hook("cargo-fmt", {CRATE: "//! A.\n  \n"}, example="demo-rs"),
+    hook("cargo-clippy", {CRATE: "//! A.\n\nfn unused() {}\n"}, example="demo-rs"),
+    rust(CLIPPY, "missing documentation", "pub fn a() {}\n"),
+    rust(CLIPPY, "unsafe", "/// A.\npub fn a() {\n    unsafe {}\n}\n"),
+    rust(
+        CLIPPY,
+        "cognitive complexity",
+        "/// A.\n#[must_use]\npub fn a(n: u8) -> u8 {\n    let mut m = 0;\n"
+        f"{RUST_BRANCHES}    m\n}}\n",
+    ),
+    hook("cargo-check", {}, "cargo add --quiet cfg-if", example="demo-rs"),
+    rust(CLIPPY, "--locked", "", None, "sed -i s/0.1.0/0.1.1/ Cargo.toml"),
+    hook("cargo-deny", {}, "cargo add --quiet webpki-roots", example="demo-rs"),
+    rust(
+        "just test",
+        "assertion `left == right` failed",
+        "",
+        {"tests/a.rs": "//! A.\n\n#[test]\nfn a() {\n    assert_eq!(1, 2);\n}\n"},
+    ),
+    rust(
+        "just test",
+        "Doc-tests",
+        "/// ```\n/// assert_eq!(1, 2);\n/// ```\npub fn greet() {}\n",
+        {"tests/greet.rs": "//! A.\n\n#[test]\nfn a() {\n    demo_rs::greet();\n}\n"},
+    ),
+    rust("just test", "TOTAL", "", {"tests/greet.rs": "//! A.\n"}),
+    rust("just build", "unresolved link", "//! [`Missing`]\n"),
+    rust(
+        "just mutate",
+        "below 80%",
+        "/// A.\n#[must_use]\npub fn greet(name: &str) -> String {\n    name.into()\n}\n",
+        {"tests/greet.rs": '//! A.\n\n#[test]\nfn a() {\n    let _ = demo_rs::greet("");\n}\n'},
+    ),
+    rust("just audit", "RUSTSEC", "", None, "cargo add --quiet time@=0.3.9"),
     hook("check-toml", {"bad.toml": "a = \n"}),
     hook("check-yaml", {"bad.yaml": "a: [\n"}),
     hook("check-json", {"bad.json": "{\n"}),

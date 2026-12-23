@@ -4,17 +4,21 @@ import os
 import shutil
 import subprocess
 from pathlib import Path
+lazy from collections.abc import Sequence
 
 import copier
 
 HERE = Path(__file__).parents[1]
+
+LANGUAGES = ["py", "ts", "rs"]
 
 EXAMPLES = {
     "demo-pkg": ("py-pkg", "pypi", "pages"),
     "demo-cli": ("py-cli", "pypi"),
     "demo-api": ("py-api", "ghcr"),
     "demo-ts": ("ts-pkg", "npm"),
-    "demo-ws": ("monorepo", "pypi", "npm", "ghcr"),
+    "demo-rs": ("rs-pkg", "crates-io"),
+    "demo-ws": ("monorepo", "pypi", "npm", "crates-io", "ghcr"),
 }
 """A project of each kind, by name: the kind, and everywhere it can publish."""
 
@@ -83,44 +87,37 @@ def release(template: Path, version: str) -> None:
     run(template, "git", "tag", version)
 
 
-def render(
-    template: Path,
-    into: Path,
-    kind: str,
-    *publish: str,
-    languages: tuple[str, ...] = ("py", "ts"),
-    in_monorepo: bool = False,
-) -> Path:
-    """Render a project named after its folder."""
+def render(template: Path, into: Path, kind: str, *publish: str, **answers: object) -> Path:
+    """Render a project named after its folder; `answers` are to the other questions."""
     answers = {
         "kind": kind,
-        "languages": list(languages),
-        "publish": list(publish),
         "name": into.name,
         "description": "A demo.",
-        "in_monorepo": in_monorepo,
+        "publish": list(publish),
         "repository": "example/demo",
-    }
+        "languages": LANGUAGES,
+    } | answers
     copier.run_copy(str(template), into, data=answers, defaults=True, quiet=True)
     return into
 
 
-def fill(template: Path, monorepo: Path) -> None:
+def fill(template: Path, monorepo: Path, languages: Sequence[str] = LANGUAGES) -> None:
     """Add a project of each kind to a monorepo."""
     for kind, path in (
         ("py-pkg", "py/core"),
         ("py-cli", "py/tool"),
         ("py-api", "py/service"),
         ("ts-pkg", "ts/client"),
+        ("rs-pkg", "rs/engine"),
     ):
-        render(template, monorepo / path, kind, in_monorepo=True)
+        if path[:2] in languages:
+            bindings = ["rs-py", "rs-wasm"] if kind == "rs-pkg" else []
+            render(template, monorepo / path, kind, in_monorepo=True, bindings=bindings)
 
 
-def start(
-    template: Path, into: Path, kind: str, *publish: str, languages: tuple[str, ...] = ("py", "ts")
-) -> Path:
+def start(template: Path, into: Path, kind: str, *publish: str, **answers: object) -> Path:
     """Render a new project in a repository of its own, and commit it."""
-    render(template, into, kind, *publish, languages=languages)
+    render(template, into, kind, *publish, **answers)
     run(into, "git", "init", "--quiet", "--initial-branch=main")
     commit(into, "feat: start")
     return into

@@ -2,6 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "ignoreDependencies": ["@stryker-mutator/core", "fast-check"],
   "workspaces": {
-    "[= 'ts/*' if 'monorepo' in here else '.' =]": { "entry": ["tests/**/*.test.ts"] }
+    "[= 'ts/*' if 'monorepo' in here else '.' =]": { "entry": ["tests/**/*.test.ts"] }[% if 'rs' in here %],
+    "rs/*/wasm": { "entry": ["tests/**/*.test.ts"], "ignoreBinaries": ["mise"] }[% endif %]
   }
 }

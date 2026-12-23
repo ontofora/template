@@ -1,0 +1,51 @@
+# https://doc.rust-lang.org/cargo/reference/manifest.html
+[% if 'monorepo' in here -%]
+[workspace]
+resolver = "3"
+members = ["rs/*"] # And their bindings, which each crate names.
+
+[workspace.package]
+version = "0.1.0"
+[% else -%]
+[package]
+name = "[= name =]"
+[% if in_monorepo -%]
+version.workspace = true
+[% else -%]
+version = "0.1.0"
+[% endif -%]
+description = "[= description =]"
+edition = "2024"
+license = "MIT"
+[% if repository -%]
+repository = "https://github.com/[= repository =]"
+[% endif -%]
+include = ["/src", "/LICENSE"]
+
+[dependencies]
+
+[dev-dependencies]
+proptest = "1"
+[% if bindings %]
+[target.'cfg(false)'.dev-dependencies] # Never built, but a path makes them members of the workspace.
+[% if 'rs-py' in here -%]
+[= name =]-py = { path = "py" }
+[% endif -%]
+[% if 'rs-wasm' in here -%]
+[= name =]-wasm = { path = "wasm" }
+[% endif -%]
+[% endif -%]
+[% endif %]
+[% if in_monorepo -%]
+[lints]
+workspace = true
+[% else -%]
+[% set lints = 'workspace.lints' if 'monorepo' in here else 'lints' -%]
+[[= lints =].rust]
+missing_docs = "warn"
+unsafe_code = "deny"
+
+[[= lints =].clippy] # https://rust-lang.github.io/rust-clippy/stable/
+pedantic = { level = "warn", priority = -1 }
+cognitive_complexity = "warn" # At most 15, in clippy.toml.
+[% endif -%]

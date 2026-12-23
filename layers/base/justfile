@@ -7,7 +7,8 @@ set shell := ["bash", "-euo", "pipefail", "-c"]
 set script-interpreter := ["bash", "-euo", "pipefail"]
 
 # Installs the dependencies and the git hooks, after `mise install`
-setup:[% if 'py' in here %]
+setup:[% if 'rs' in here %]
+    cargo fetch ${CI:+--locked}[% endif %][% if 'py' in here %]
     uv sync --all-packages ${CI:+--locked}[% endif %][% if 'ts' in here %]
     bun install ${CI:+--frozen-lockfile}[% endif %]
     prek install
@@ -23,20 +24,59 @@ check *paths:
     @git grep --untracked -nE '(^|[^`])NOTE:' -- "$@" ':!justfile' || true
 
 [% if 'monorepo' in here -%]
-# The tests, and how much they cover. With a path, only the tests in it: `just test py/core`
+# The tests, and how much they cover. With a path, only the tests in it: `just test [= languages[0] =]/engine`
 [script]
 test *args:
-    case "${1:-}" in "" | [= languages | map('regex_replace', '$', '/*') | join(' | ') =]) ;; *) echo "Start with a path, as [= languages[0] =]/core"; exit 1 ;; esac[% if 'py' in here %]
-    case "${1:-py/}" in py/*) uv run --locked pytest "${@:---cov}" ;; esac[% endif %][% if 'ts' in here %]
-    case "${1:-ts/}" in ts/*) bun test --pass-with-no-tests "${@:---coverage}" ;; esac[% endif %]
-[%- else -%]
+    case "${1:-}" in
+        "") for language in [= languages | sort | join(' ') =]; do just "test-$language"; done ;;
+        [= languages | map('regex_replace', '$', '/*') | join(' | ') =]) just "test-${1%%/*}" "$@" ;;
+        *) echo "Start with a path, as [= languages[0] =]/engine" && exit 1 ;;
+    esac
+[% else -%]
 # The tests, and how much they cover. With arguments, only the tests they pick
-test *args:[% if 'py' in here %]
-    uv run --locked pytest "${@:---cov}"[% endif %][% if 'ts' in here %]
-    bun test "${@:---coverage}"[% endif %]
-[%- endif %]
-
+[% endif -%]
+[% if 'rs' in here and 'monorepo' in here %]
+# A crate's tests, and those of its bindings
+[private]
+[script]
+test-rs *args:
+    [ -n "$(git ls-files 'rs/*.rs')" ] || exit 0 # cargo fails without a crate.[% if 'ts' in here %]
+    for manifest in $(git ls-files 'rs/*/wasm/package.json'); do
+        bun run --silent --cwd "$(dirname "$manifest")" prepare # bun does not see that the crate changed.
+    done[% endif %]
+    if [ $# -eq 0 ]; then
+        cargo llvm-cov --quiet --locked --workspace --fail-under-lines 95
+        cargo test --quiet --locked --workspace --doc
+        exit
+    fi
+    project=$(cut --delimiter=/ --fields=1,2 <<< "$1")
+    cargo test --quiet --locked --manifest-path "$project/Cargo.toml" "${@:2}"[% if 'py' in here %]
+    [ ! -d "$project/py" ] || just test-py "$project/py"[% endif %][% if 'ts' in here %]
+    [ ! -d "$project/wasm" ] || just test-ts "$project/wasm"[% endif %]
+[% elif 'rs' in here -%]
+[script]
+test *args:
+    if [ $# -gt 0 ]; then exec cargo test --locked "$@"; fi
+    cargo llvm-cov --locked --fail-under-lines 95
+    cargo test --locked --doc
+[% endif -%]
+[% if 'py' in here %][% if 'monorepo' in here %]
+[private]
+[% endif -%]
+test[= '-py' if 'monorepo' in here else '' =] *args:
+    uv run --locked pytest "${@:---cov}"
+[% endif -%]
+[% if 'ts' in here %][% if 'monorepo' in here %]
+[private]
+[% endif -%]
+test[= '-ts' if 'monorepo' in here else '' =] *args:
+    bun test[= ' --pass-with-no-tests' if 'monorepo' in here else '' =] "${@:---coverage}"
+[% endif %]
+[% if 'rs-pkg' in here -%]
+# Whether a release can publish it, and its documentation, which docs.rs builds by itself
+[% else -%]
 # What a release publishes[= ', in dist/' if 'py-api' not in here else '' =][= ', and the images' if 'monorepo' in here else '' =]
+[% endif -%]
 [% if 'monorepo' in here -%]
 [script]
 build *projects:
@@ -60,10 +100,24 @@ build-ts project:
     bun build --library --outdir dist/lib
     sed -i "s/workspace:\*/$(jq --raw-output .version package.json)/" dist/lib/package.json # A project it uses, at the version they share.
     bun pm pack --cwd dist/lib --destination "{{ justfile_directory() }}/dist/ts"
+[% endif %][% if 'rs' in here %]
+# The crates, checked together as one may use another, and one's bindings
+[private]
+[script]
+build-rs project:
+    cargo publish --quiet --locked --workspace --dry-run --allow-dirty --no-verify # It would verify against the last release of another.
+    cargo doc --quiet --locked --workspace --no-deps --config 'build.warnings="deny"'[% if 'py' in here %]
+    if [ -d "$1/py" ]; then
+        uv run --locked maturin build --quiet --locked --release --sdist --zig --compatibility pypi --manifest-path "$1/py/Cargo.toml" --out dist/py
+    fi[% endif %][% if 'ts' in here %]
+    if [ -d "$1/wasm" ]; then
+        bun run --silent --cwd "$1/wasm" prepare
+        bun pm pack --cwd "$1/wasm" --destination "$PWD/dist/ts"
+    fi[% endif %]
 [% endif %]
 [private]
 projects:
-    @git ls-files 'py/*/pyproject.toml' 'ts/*/package.json' | xargs --no-run-if-empty dirname
+    @git ls-files ':(glob)py/*/pyproject.toml' ':(glob)ts/*/package.json' ':(glob)rs/*/Cargo.toml' | xargs --no-run-if-empty dirname
 [% elif 'docker' in here -%]
 build: build-docker
 [% elif 'py' in here -%]
@@ -74,6 +128,10 @@ build:
 build:
     bun build --library --outdir dist/lib
     bun pm pack --cwd dist/lib --destination "$PWD/dist/ts"
+[% elif 'rs' in here -%]
+build:
+    cargo publish --locked --dry-run --allow-dirty
+    cargo doc --locked --no-deps --config 'build.warnings="deny"'
 [% endif -%]
 [% if 'docker' in here %]
 # Each Dockerfile's image, started until its HEALTHCHECK passes, then tagged `<project>:dev` after its label
@@ -128,23 +186,36 @@ mutate-ts project:
 mutate:
     bun --bun stryker run
 [% endif %][% endif %]
+[% if 'rs' in here %][% if 'monorepo' in here %][private]
+[% endif -%]
+[script]
+[= 'mutate-rs project' if 'monorepo' in here else 'mutate' =]:[% if 'monorepo' in here %]
+    cd "$1"[% endif %]
+    cargo mutants --output "[= '{{ justfile_directory() }}/' if 'monorepo' in here else '' =]target" || [ $? -le 3 ] # 2 and 3: some were missed, or ran too long.
+    jq --exit-status '.caught + .timeout >= 0.8 * (.total_mutants - .unviable) or error("below 80%")' "[= '{{ justfile_directory() }}/' if 'monorepo' in here else '' =]target/mutants.out/outcomes.json" > /dev/null
+
+[% endif -%]
 # No dependency with a known vulnerability. CI runs it every day
 audit:[% if 'py' in here %]
     uv audit --locked --preview-features audit-command[% endif %][% if 'ts' in here %]
-    bun audit --audit-level=high[% endif %]
+    bun audit --audit-level=high[% endif %][% if 'rs' in here %]
+    [= '[ -z "$(git ls-files \'rs/*.rs\')" ] || ' if 'monorepo' in here else '' =]cargo deny --locked check advisories[% endif %]
 
 # Writes the next version, read from the commits, into the changelog and the packages. `just release major` picks it
 [script]
 release bump="auto":
     git-cliff --bump "$1" --output CHANGELOG.md
-    version=$(git-cliff --bump "$1" --bumped-version | tr -d v)[% if 'monorepo' in here %][% if 'py' in here %]
+    version=$(git-cliff --bump "$1" --bumped-version | tr -d v)[% if 'rs' in here %]
+    sed -i "s/^version = .*/version = \"$version\"/" Cargo.toml[% if 'monorepo' in here %]
+    sed -i "s/version = \"[^\"]*\", path = /version = \"$version\", path = /" $(git ls-files 'rs/*Cargo.toml') Cargo.toml # A crate it uses, at the version they share.[% endif %]
+    cargo update --workspace[% endif %][% if 'monorepo' in here %][% if 'py' in here %]
     names=$(uv workspace list | paste --serial --delimiters '|')
-    for manifest in $(git ls-files 'py/*/pyproject.toml'); do
+    for manifest in $(git ls-files ':(glob)py/*/pyproject.toml'); do
         uv version --frozen --project "$(dirname "$manifest")" "$version"
         sed -i -E "s/^( +\"($names)(\[.*\])?)(==.*)?\"/\1==$version\"/" "$manifest" # A project it uses, at the version they share.
     done
     uv lock[% endif %][% if 'ts' in here %]
-    for manifest in $(git ls-files 'ts/*/package.json'); do
+    for manifest in $(git ls-files ':(glob)ts/*/package.json' 'rs/*/wasm/package.json'); do
         (cd "$(dirname "$manifest")" && bun pm pkg set version="$version")
     done
     bun install[% endif %][% else %][% if 'py' in here %]
