@@ -22,3 +22,6 @@ hadolint = "latest"
 #% if 'py' in here
 uv = "latest" # It brings Python (.python-version) and the Python tools (uv.lock).
 #% endif
+#% if 'ts' in here
+bun = "latest"
+#% endif

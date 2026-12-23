@@ -29,28 +29,28 @@ The same [just](https://just.systems/man/en/) commands work in every project, an
 
 For the rest, each language has its own tool:
 
-| Concern | Python |
-| --- | --- |
-| Packages and their lock | [uv](https://docs.astral.sh/uv/) |
-| Format and lint | [ruff](https://docs.astral.sh/ruff/), every rule |
-| Types | [ty](https://docs.astral.sh/ty/) |
-| Dependencies: all declared, all used | [tach](https://docs.gauge.sh) |
-| Dead code | [vulture](https://github.com/jendrikseipp/vulture) |
-| Complexity of a function, at most 15 | [complexipy](https://rohaquinlop.github.io/complexipy/) |
-| Tests, in random order, covering 95% of the branches | [pytest](https://docs.pytest.org) |
-| Tests of a rule over any input | [hypothesis](https://hypothesis.readthedocs.io) |
-| Planted mistakes that the tests catch, at least 80% | [mutmut](https://mutmut.readthedocs.io) |
-| Known vulnerabilities | uv |
-| Documentation site | [Zensical](https://zensical.org) |
+| Concern | Python | TypeScript |
+| --- | --- | --- |
+| Packages and their lock | [uv](https://docs.astral.sh/uv/) | [bun](https://bun.com/docs) |
+| Format and lint | [ruff](https://docs.astral.sh/ruff/) | bun |
+| Types | [ty](https://docs.astral.sh/ty/) | bun |
+| Dependencies: all declared, all used | [tach](https://docs.gauge.sh) | [knip](https://knip.dev) |
+| Dead code | [vulture](https://github.com/jendrikseipp/vulture) | knip |
+| Complexity of a function, at most 15 | [complexipy](https://rohaquinlop.github.io/complexipy/) | bun |
+| Tests, in random order, covering 95% | [pytest](https://docs.pytest.org), of the branches | bun, of the lines and functions |
+| Tests of a rule over any input | [hypothesis](https://hypothesis.readthedocs.io) | [fast-check](https://fast-check.dev) |
+| Planted mistakes that the tests catch, at least 80% | [mutmut](https://mutmut.readthedocs.io) | [stryker](https://stryker-mutator.io) |
+| Known vulnerabilities | uv | bun, from high |
+| Documentation site | [Zensical](https://zensical.org) | |
 
 ## Versions
 
-`mise.toml` and `pyproject.toml` name the tools and dependencies; `mise.lock` and `uv.lock` hold their versions. A new project starts with the newest, and Renovate moves them from then on. Actions and base images have no lock file: the template pins them, and its updates move them.
+A manifest (`mise.toml`, `pyproject.toml`, `package.json`) names the tools and dependencies; its lock file holds their versions. A new project starts with the newest, and Renovate moves them from then on. Actions and base images have no lock file: the template pins them, and its updates move them.
 
 Nothing younger than seven days gets in, as a compromised release is usually found by then.
 
 ## Workspaces
 
-Put projects in one repository when they change and release together: they share one version, one tag and one lock file per language. The root holds the checks and their settings. Each project is a folder in `packages/`, with its own source, tests and dependencies.
+A workspace is one repository with several projects, which change and release together: they share one version and one tag. The root holds the checks, their settings and a lock file for each language. A project has its own source, tests and dependencies, in the folder of its language: `py/engine`, `ts/client`.
 
 Projects that release on their own are better off in their own repositories.

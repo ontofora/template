@@ -21,10 +21,16 @@
 - uv runs everything (`uv run`, `uv add`), never pip.
 - `just test` fails on too little branch coverage, `just mutate` on too many planted mistakes missed. Where a rule holds for any input, test it with hypothesis.
 [% endif -%]
+[% if 'ts' in here %]
+## TypeScript
+
+- bun runs everything (`bun run`, `bun add`), never npm or node.
+- `just test` fails on too little coverage, `just mutate` on too many planted mistakes missed. Where a rule holds for any input, test it with fast-check.
+[% endif -%]
 [% if 'workspace' in here %]
 ## Workspace
 
-- Each project, a package or a service, is `packages/<name>`, with its own `pyproject.toml`, `src/` and `tests/`. The root's `pyproject.toml` and settings bring every check to all of them; a project's own names only what it alone needs.
-- To add a project: `uvx copier copy <the _src_path in .copier-answers.yml> packages/<name>`, answering yes to "in a workspace", then `just setup`.
+- Each project is `<language>/<name>`, as `py/engine`. It names only what it alone needs: the root's manifest and settings bring every check to all of them.
+- To add a project: `uvx copier copy <the _src_path in .copier-answers.yml> <language>/<name>`, answering yes to "in a workspace", then `just setup`.
 - A project may use another (`uv add --package <name> <other>`), but not a service, and not in a circle.
 [% endif -%]

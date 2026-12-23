@@ -33,7 +33,7 @@ def history(says: str, message: str, text: str = "a\n") -> Violation:
 
 # Built here, so no scanner takes this file for a leak.
 SECRET = f'token = "ghp_{"x7Kp2Lq9Rt4Vw8Zb3Nc6Md1Fg5Hj0SaYuEiO"}"\n'
-CORE = "packages/core/src/core/a.py"
+CORE = "py/core/src/core/a.py"
 DOC = '"""A."""\n\n'
 CONFLICT = "<<<<<<< before updating\na\n=======\nb\n>>>>>>> after updating\n"
 BRANCHES = "".join(f"{'    ' * (depth + 1)}if value > {depth}:\n" for depth in range(6))
@@ -43,6 +43,9 @@ def a(value: int) -> int:
 {BRANCHES}{"    " * 7}return 1
     return 0
 '''
+
+CLIENT = "ts/client/src/index.ts"
+LINES = '    console.log("never run");\n' * 30
 
 VIOLATIONS = [
     hook("check-toml", {"bad.toml": "a = \n"}),
@@ -61,14 +64,19 @@ VIOLATIONS = [
         "arbitre",
         {".github/workflows/a.yml": "on: push\njobs: {a: {runs-on: ubuntu-latest}}\n"},
     ),
-    hook("uv-lock", {"packages/new/pyproject.toml": '[project]\nname = "new"\nversion = "1"\n'}),
+    hook("uv-lock", {"py/new/pyproject.toml": '[project]\nname = "new"\nversion = "1"\n'}),
     hook("ruff-check", {CORE: "import os\n"}),
     hook("ruff-format", {CORE: f"{DOC}A = {{  }}\n"}),
     hook("ty", {CORE: f'{DOC}A: int = "a"\n'}),
     hook("tach", {CORE: f"{DOC}import fastapi\n\nA = fastapi\n"}),
     hook("vulture", {CORE: f'{DOC}\ndef unused() -> None:\n    """A."""\n'}),
     hook("complexipy", {CORE: COMPLEX}),
-    hook("hadolint", {"packages/core/Dockerfile": "FROM python:latest\nRUN cd /tmp\n"}),
+    hook("hadolint", {"py/core/Dockerfile": "FROM python:latest\nRUN cd /tmp\n"}),
+    hook("bun-lock", {"ts/new/package.json": '{ "name": "new", "version": "1.0.0" }\n'}),
+    hook("bun-fmt", {CLIENT: "export const a = {  };\n"}),
+    hook("bun-lint", {CLIENT: "export const a = 1;\nif (a == a) {\n}\n"}),
+    hook("bun-check", {CLIENT: 'export const a: number = "a";\n'}),
+    hook("knip", {"ts/client/src/unused.ts": "export const a = 1;\n"}),
     Violation("git commit --allow-empty --message 'a new thing'", "hook id: conventional-commit\n"),
     history("leaks found", "feat: a", SECRET),
     history("UnconventionalCommitsError", "a new thing"),
@@ -76,7 +84,7 @@ VIOLATIONS = [
     Violation(
         "just test",
         "1 failed",
-        {"packages/core/tests/test_a.py": "def test_a() -> None:\n    assert 1 == 2\n"},
+        {"py/core/tests/test_a.py": "def test_a() -> None:\n    assert 1 == 2\n"},
     ),
     Violation("just test", "Required test coverage of 95.0% not reached", {CORE: "a = 1\n" * 50}),
     Violation(
@@ -90,24 +98,51 @@ VIOLATIONS = [
         plant=("uv add --quiet --package core service", "uv add --quiet --package service core"),
     ),
     Violation(
+        "just test",
+        "(fail) planted",
+        {
+            "ts/client/tests/a.test.ts": 'import { expect, test } from "bun:test";\n\n'
+            'test("planted", () => {\n  expect(1).toBe(2);\n});\n'
+        },
+    ),
+    Violation(
+        "just test",
+        "| 3-32",
+        {
+            "ts/client/src/more.ts": "export function more(on: boolean): void {\n  if (on) {\n"
+            f"{LINES}  }}\n}}\n",
+            "ts/client/tests/more.test.ts": 'import { test } from "bun:test";\n'
+            'import { more } from "../src/more.ts";\n\ntest("more", () => more(false));\n',
+        },
+    ),
+    Violation(
+        "just mutate",
+        "under breaking threshold",
+        {
+            "ts/client/tests/index.test.ts": 'import { test } from "bun:test";\n'
+            'import { greet } from "../src/index.ts";\n\ntest("a", () => {\n  greet("a");\n});\n'
+        },
+    ),
+    Violation("just audit", "lodash", plant=("sh -c 'cd ts/client && bun add lodash@4.17.20'",)),
+    Violation(
         "just mutate",
         "below 80%",
         {
-            "packages/core/tests/test_core.py": "import core\n\n\n"
+            "py/core/tests/test_core.py": "import core\n\n\n"
             'def test_a() -> None:\n    core.greet("a", shout=False)\n'
         },
     ),
     Violation(
         "just build",
         "page does not exist",
-        {"packages/core/docs/site/index.md": "# Core\n\n[a](missing.md)\n"},
+        {"py/core/docs/site/index.md": "# Core\n\n[a](missing.md)\n"},
     ),
     Violation("just audit", "jinja2", plant=("uv add --quiet --package service jinja2==3.1.2",)),
     Violation(
         "just build-docker",
         "it does not start",
         {
-            "packages/service/src/service/app.py": "def main() -> None:\n"
+            "py/service/src/service/app.py": "def main() -> None:\n"
             '    raise SystemExit("it does not start")\n'
         },
     ),

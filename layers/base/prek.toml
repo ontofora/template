@@ -49,3 +49,14 @@ hooks = [
     { id = "complexipy", name = "complexipy", entry = "uv run --locked complexipy", language = "system", types = ["python"] },
 ]
 [% endif -%]
+[% if 'ts' in here %]
+[[repos]]
+repo = "local" # TypeScript.
+hooks = [
+    { id = "bun-lock", name = "bun install", entry = "bun install --frozen-lockfile --dry-run", language = "system", files = '(^|/)(package\.json|bun\.lock)$', pass_filenames = false },
+    { id = "bun-fmt", name = "bun fmt", entry = "bun fmt --check", language = "system", types_or = ["ts", "tsx", "javascript"] },
+    { id = "bun-lint", name = "bun lint", entry = "bun lint --max-warnings 0", language = "system", types_or = ["ts", "tsx", "javascript"], pass_filenames = false },
+    { id = "bun-check", name = "bun check", entry = "bun check", language = "system", types_or = ["ts", "tsx", "javascript"], pass_filenames = false },
+    { id = "knip", name = "knip", entry = "bun --bun knip", language = "system", files = '(\.[jt]sx?|(^|/)package\.json)$', pass_filenames = false },
+]
+[% endif -%]

@@ -58,18 +58,17 @@ def passes(project: Path, into: Path) -> None:
     assert run(copy, "git", "status", "--porcelain")[1] == ""
 
 
-@pytest.mark.parametrize(
-    ("name", "picks"),
-    [
-        ("demo-pkg", EXAMPLES["demo-pkg"]),
-        ("demo-api", EXAMPLES["demo-api"]),
-        ("demo-empty", ("workspace",)),
-    ],
-)
-def test_a_project_passes_its_own_checks(
-    template: Path, tmp_path: Path, name: str, picks: tuple[str, ...]
+@pytest.mark.parametrize("name", [name for name in EXAMPLES if name != "demo-ws"])
+def test_a_project_passes_its_own_checks(template: Path, tmp_path: Path, name: str) -> None:
+    passes(ready(start(template, tmp_path / name, *EXAMPLES[name])), tmp_path)
+
+
+@pytest.mark.parametrize("language", ["py", "ts"])
+def test_an_empty_workspace_passes_its_own_checks(
+    template: Path, tmp_path: Path, language: str
 ) -> None:
-    passes(ready(start(template, tmp_path / name, *picks)), tmp_path)
+    root = start(template, tmp_path / "demo-empty", "workspace", languages=(language,))
+    passes(ready(root), tmp_path)
 
 
 def test_a_workspace_with_projects_passes_its_own_checks(workspace: Path, tmp_path: Path) -> None:

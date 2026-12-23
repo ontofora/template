@@ -8,7 +8,7 @@ ROOT = Path(__file__).parents[1]
 PROJECTS = {
     package["name"]: package
     for package in tomllib.loads((ROOT / "uv.lock").read_text())["package"]
-    if package["source"].get("editable", "").startswith("packages/")
+    if package["source"].get("editable", "").startswith("py/")
 }
 USES = {
     name: {used["name"] for used in package.get("dependencies", [])} & PROJECTS.keys()

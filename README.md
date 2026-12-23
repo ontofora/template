@@ -16,20 +16,24 @@ git add --all && git commit -m "feat: start" && just ci
 
 | Kind | Makes | Publishes to |
 | --- | --- | --- |
-| `py-pkg` | a Python package | `pypi`, once PyPI [trusts](https://docs.pypi.org/trusted-publishers/) the repository's `release.yml` |
-| `py-api` | a Python service, in an image | `ghcr`, GitHub's registry |
-| `workspace` | several projects in one repository | both |
+| `py-pkg` | a Python package | `pypi` |
+| `py-cli` | a Python command | `pypi` |
+| `py-api` | a Python service, in an image | `ghcr`, GitHub's registry of images |
+| `ts-pkg` | a TypeScript package | `npm` |
+| `workspace` | several of these in one repository | all of them |
+
+PyPI and npm first have to trust the repository's `release.yml`: [PyPI](https://docs.pypi.org/trusted-publishers/), [npm](https://docs.npmjs.com/trusted-publishers).
 
 If `mise install` stops at GitHub's rate limit, `export GITHUB_TOKEN=$(gh auth token)` first.
 
 ## Change it later
 
-- **Add a project to a workspace:** at its root, `uvx copier copy https://github.com/ontofora/template.git packages/<name>`, answering yes to "in a workspace". Then `just setup`.
+- **Add a project to a workspace:** at its root, `uvx copier copy https://github.com/ontofora/template.git <language>/<name>`, as `py/engine` or `ts/client`, answering yes to "in a workspace". Then `just setup`.
 - **Publish it after all:** `uvx copier update --defaults --data 'publish=[pypi]'`.
 - **Get the template's changes:** with the [Renovate app](https://github.com/apps/renovate) on the repository, each release of the template arrives as a pull request, merged with the project's own edits. Look for:
-    - conflict markers, where both changed a line (the checks fail on them);
-    - a file the template dropped or renamed, which goes with the edits made to it;
-    - an edit to one of several similar blocks, which can land in another.
+  - conflict markers, where both changed a line (the checks fail on them);
+  - a file the template dropped or renamed, which goes with the edits made to it;
+  - an edit to one of several similar blocks, which can land in another.
 
 ## Read on
 

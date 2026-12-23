@@ -1,0 +1,21 @@
+{
+[%- if 'workspace' in here %]
+  "private": true,
+  "workspaces": ["ts/*"]
+[%- else %]
+  "name": "[= name =]",
+  "version": "0.1.0",
+  "description": "[= description =]",
+  "license": "MIT",
+  "type": "module",
+  "exports": "./src/index.ts"
+[%- endif %]
+[%- if not in_workspace %],
+  "devDependencies": {
+    "@stryker-mutator/core": "latest",
+    "@types/bun": "latest",
+    "fast-check": "latest",
+    "knip": "latest"
+  }
+[%- endif %]
+}

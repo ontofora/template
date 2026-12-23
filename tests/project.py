@@ -11,8 +11,10 @@ HERE = Path(__file__).parents[1]
 
 EXAMPLES = {
     "demo-pkg": ("py-pkg", "pypi"),
+    "demo-cli": ("py-cli", "pypi"),
     "demo-api": ("py-api", "ghcr"),
-    "demo-ws": ("workspace", "pypi", "ghcr"),
+    "demo-ts": ("ts-pkg", "npm"),
+    "demo-ws": ("workspace", "pypi", "npm", "ghcr"),
 }
 """A project of each kind, by name: the kind, and everywhere it can publish."""
 
@@ -82,11 +84,17 @@ def release(template: Path, version: str) -> None:
 
 
 def render(
-    template: Path, into: Path, kind: str, *publish: str, in_workspace: bool = False
+    template: Path,
+    into: Path,
+    kind: str,
+    *publish: str,
+    languages: tuple[str, ...] = ("py", "ts"),
+    in_workspace: bool = False,
 ) -> Path:
     """Render a project named after its folder."""
     answers = {
         "kind": kind,
+        "languages": list(languages),
         "publish": list(publish),
         "name": into.name,
         "description": "A demo.",
@@ -97,14 +105,21 @@ def render(
 
 
 def fill(template: Path, workspace: Path) -> None:
-    """Add a package, `core`, and a service, `service`, to a workspace."""
-    for kind, name in (("py-pkg", "core"), ("py-api", "service")):
-        render(template, workspace / "packages" / name, kind, in_workspace=True)
+    """Add a project of each kind to a workspace."""
+    for kind, path in (
+        ("py-pkg", "py/core"),
+        ("py-cli", "py/tool"),
+        ("py-api", "py/service"),
+        ("ts-pkg", "ts/client"),
+    ):
+        render(template, workspace / path, kind, in_workspace=True)
 
 
-def start(template: Path, into: Path, kind: str, *publish: str) -> Path:
+def start(
+    template: Path, into: Path, kind: str, *publish: str, languages: tuple[str, ...] = ("py", "ts")
+) -> Path:
     """Render a new project in a repository of its own, and commit it."""
-    render(template, into, kind, *publish)
+    render(template, into, kind, *publish, languages=languages)
     run(into, "git", "init", "--quiet", "--initial-branch=main")
     commit(into, "feat: start")
     return into

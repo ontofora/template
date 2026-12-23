@@ -14,7 +14,7 @@ _envops: # Clear of the braces of just, GitHub and git-cliff, and of TOML's [[ ]
   undefined: jinja2.StrictUndefined
 _exclude:
   # Samples: written once, the project's own from then on.
-  - "[% if _copier_operation == 'update' %]/src\n/tests/test_[= module =].py\n/docs/site[% endif %]"
+  - "[% if _copier_operation == 'update' %]/src\n/tests/test_[= module =].py\n/tests/index.test.ts\n/docs/site[% endif %]"
 
 # The kinds of project, each with the layers it is made of and where it can publish.
 kinds: # `when: false`: never asked, but computed for the questions and files below.
@@ -22,8 +22,10 @@ kinds: # `when: false`: never asked, but computed for the questions and files be
   when: false
   default: |
     py-pkg: {is: "a Python package", layers: [py], publishes: [pypi]}
+    py-cli: {is: "a Python command", layers: [py], publishes: [pypi]}
     py-api: {is: "a Python service, in an image", layers: [py, docker], publishes: [ghcr]}
-    workspace: {is: "several projects in one repository", layers: [py, docker], publishes: [pypi, ghcr]}
+    ts-pkg: {is: "a TypeScript package", layers: [ts], publishes: [npm]}
+    workspace: {is: "several projects in one repository", layers: [docker], publishes: [pypi, npm, ghcr]}
 
 kind:
   type: str
@@ -45,6 +47,13 @@ in_workspace:
   help: Is it a new project in a workspace?
   default: false
   when: "[= kind != 'workspace' =]"
+languages:
+  type: str
+  help: Which languages will its projects have?
+  multiselect: true
+  choices: {Python: py, TypeScript: ts}
+  validator: "[% if not languages %]pick at least one[% endif %]"
+  when: "[= kind == 'workspace' =]"
 publish:
   type: str
   help: Where does a release publish it?
@@ -64,4 +73,9 @@ module:
 here:
   type: yaml
   when: false
-  default: "[= ([kind] if in_workspace else ['base', kind] + kinds[kind].layers + publish) | to_json =]"
+  default: |
+    #% if in_workspace
+    [= [kind] | to_json =]
+    #% else
+    [= (['base', kind] + kinds[kind].layers + publish + (languages if kind == 'workspace' else [])) | to_json =]
+    #% endif

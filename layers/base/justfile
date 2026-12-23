@@ -5,7 +5,8 @@ set positional-arguments
 
 # Installs the dependencies and the git hooks, after `mise install`
 setup:[% if 'py' in here %]
-    uv sync --all-packages ${CI:+--locked}[% endif %]
+    uv sync --all-packages ${CI:+--locked}[% endif %][% if 'ts' in here %]
+    bun install ${CI:+--frozen-lockfile}[% endif %]
     prek install
 
 # Rewrites what a tool can fix, then checks
@@ -14,25 +15,35 @@ fix: && check
     -rumdl check --fix
     just --fmt[% if 'py' in here %]
     uv run ruff check --fix-only
-    uv run ruff format[% endif %]
+    uv run ruff format[% endif %][% if 'ts' in here %]
+    -bun lint --fix
+    bun fmt '**/*.{ts,tsx,js}'[% endif %]
 
 # Every check in prek.toml, on the files git tracks; then the notes that people left
 check:
     prek run --all-files
     @git grep -nE '(^|[^`])NOTE:' ':!justfile' || true
 
-# The tests. Arguments narrow the run
+# The tests. Arguments narrow the run, where there is one language
 test *args:[% if 'py' in here %]
-    uv run --locked pytest --cov "$@"[% endif %]
+    uv run --locked pytest --cov "$@"[% endif %][% if 'ts' in here %]
+    bun test --coverage --pass-with-no-tests "$@"[% endif %]
 
 # The packages, their documentation and the images
 [script]
 build:[% if 'docker' in here %] && build-docker[% endif %][% if 'py' in here %]
     for project in $(uv workspace list --paths); do
-        grep -q "Private :: Do Not Upload" "$project/pyproject.toml" || uv build --out-dir dist "$project"
+        grep -q "Private :: Do Not Upload" "$project/pyproject.toml" || uv build --out-dir dist/py "$project"
     done
     for site in $(git ls-files '*zensical.toml'); do
         uv run --locked zensical build --config-file "$site" --clean --strict
+    done[% endif %][% if 'ts' in here %]
+    for manifest in $(git ls-files '*package.json'); do
+        jq --exit-status .private "$manifest" > /dev/null || (
+            cd "$(dirname "$manifest")"
+            bun build --library src/index.ts --target node --outdir dist/lib
+            bun pm pack --cwd dist/lib --destination "{{ justfile_directory() }}/dist/ts"
+        )
     done[% endif %]
 
 # No secret in any commit, and a place in the changelog for each
@@ -54,20 +65,26 @@ mutate:[% if 'py' in here %]
             uv run --locked mutmut export-cicd-stats
             jq --exit-status '.killed + .timeout >= 0.8 * .total or error("below 80%")' mutants/mutmut-cicd-stats.json
         )
-    done[% endif %]
+    done[% endif %][% if 'ts' in here %]
+    bun --bun stryker run[% endif %]
 
 # No dependency with a known vulnerability. CI runs it every day
 audit:[% if 'py' in here %]
-    uv audit --locked --preview-features audit-command[% endif %]
+    uv audit --locked --preview-features audit-command[% endif %][% if 'ts' in here %]
+    bun audit --audit-level=high[% endif %]
 
 # Writes the next version, read from the commits, into the changelog and the packages
 [script]
 release:
-    git-cliff --bump --output CHANGELOG.md[% if 'py' in here %]
-    version=$(git-cliff --bumped-version | tr -d v)
+    git-cliff --bump --output CHANGELOG.md
+    version=$(git-cliff --bumped-version | tr -d v)[% if 'py' in here %]
     for project in $(uv workspace list --paths); do
         uv version --project "$project" "$version"
-    done[% endif %]
+    done[% endif %][% if 'ts' in here %]
+    for manifest in $(git ls-files '*package.json'); do
+        (cd "$(dirname "$manifest")" && bun pm pkg set version="$version")
+    done
+    bun install[% endif %]
 [% if 'docker' in here %]
 # Each Dockerfile's image, started until its HEALTHCHECK passes, then tagged `<project>:dev` after its label
 [script]

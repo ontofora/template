@@ -9,3 +9,8 @@ __pycache__/
 mutants/
 .site/
 #% endif
+#% if 'ts' in here
+node_modules/
+.stryker-tmp/
+reports/
+#% endif

@@ -1,6 +1,6 @@
 # What a package imports is what its pyproject.toml declares, no more and no less.
 # Rules between a package's own modules go here once it has some: https://docs.gauge.sh/usage/configuration
-source_roots = ["src", "packages/*/src"]
+source_roots = ["src", "py/*/src"]
 
 [rules]
 unused_ignore_directives = "error"

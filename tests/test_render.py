@@ -28,7 +28,7 @@ def test_a_project_does_not_name_where_it_came_from(
 def test_projects_join_a_workspace_and_change_no_other_file(template: Path, tmp_path: Path) -> None:
     workspace = start(template, tmp_path / "demo", *EXAMPLES["demo-ws"])
     fill(template, workspace)
-    assert run(workspace, "git", "status", "--porcelain")[1] == "?? packages/\n"
+    assert run(workspace, "git", "status", "--porcelain")[1] == "?? py/\n?? ts/\n"
 
 
 class Update:

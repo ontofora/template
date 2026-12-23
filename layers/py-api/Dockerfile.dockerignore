@@ -6,8 +6,8 @@
 !uv.toml
 !README.md
 !src/
-!packages/*/pyproject.toml
-!packages/*/README.md
-!packages/*/LICENSE
-!packages/*/src/
+!py/*/pyproject.toml
+!py/*/README.md
+!py/*/LICENSE
+!py/*/src/
 **/__pycache__
