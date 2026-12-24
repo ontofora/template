@@ -30,10 +30,11 @@ def just(project: Path, *recipe: str) -> None:
 
 
 def ready(project: Path) -> Path:
-    """Install what a new project needs, which writes its lock files, and commit those."""
+    """Do what the README asks for a new project, which writes its lock files, and commit it."""
     with FileLock(TOOLS):  # rustup, which mise uses, cannot install twice at once.
         run(project, "mise", "install")
     tool(project, "just", "setup")
+    tool(project, "just", "fix")
     commit(project, "chore: lock")
     return project
 
@@ -156,6 +157,7 @@ def test_the_first_commit_and_a_branch_pass_the_hooks(template: Path, tmp_path: 
     with FileLock(TOOLS):
         run(project, "mise", "install")
     tool(project, "just", "setup")
+    tool(project, "just", "fix")
     run(project, "git", "add", "--all")
     tool(project, "git", "commit", "--message", "feat: start")
     run(project, "git", "switch", "--create", "more")

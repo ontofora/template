@@ -125,6 +125,21 @@ VIOLATIONS = {
             {"docs/site/index.md": "# Demo\n\n[a](missing.md)\n"},
         ),
     ],
+    "py-cli": [
+        hook(
+            "architecture",
+            {"src/py_cli/a.py": f"{DOC}from py_cli import greeting\n\nA = greeting\n"},
+            says="src/py_cli/a.py --> src/py_cli/greeting.py",
+        ),
+    ],
+    "ts-pkg": [
+        hook(
+            "architecture",
+            {"src/a.ts": '/**\n * A.\n */\nimport { greet } from "./index.ts";\n\ngreet("a");\n'},
+            says="src/a.ts --> src/index.ts",
+        ),
+        hook("architecture", {"src/a.ts": 'import "./missing.ts";\n'}, says="Could not resolve"),
+    ],
     "monorepo": [
         Violation(
             "just build-crates",
@@ -167,6 +182,21 @@ VIOLATIONS = {
         hook("ty", {CORE: f'{DOC}A: int = "a"\n'}),
         hook("tach", {CORE: f"{DOC}import fastapi\n\nA = fastapi\n"}),
         hook("tach-modules", {"tach.toml": MODULES}),
+        hook(
+            "architecture", {"py/core/src/core/__init__.py": '"""B | C."""\n'}, says="| B \\| C. |"
+        ),
+        hook(
+            "architecture",
+            {},
+            "uv add --quiet --package tool core",
+            says="py/tool --> py/core",
+        ),
+        hook(
+            "architecture",
+            {"ts/client/package.json": '{ "name": "client", "dependencies": { "client": "*" } }\n'},
+            says="ts/client --> ts/client",
+        ),
+        hook("architecture", {"docs/architecture.md": "# Architecture\n"}),
         hook("vulture", {CORE: f'{DOC}\ndef unused() -> None:\n    """A."""\n'}),
         hook("complexipy", {CORE: COMPLEX}),
         hook("hadolint", {"py/core/Dockerfile": "FROM python:latest\nRUN cd /tmp\n"}),
