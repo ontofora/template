@@ -17,7 +17,6 @@ git add --all && git commit -m "feat: start" && just ci
 | Kind | Makes | Publishes to |
 | --- | --- | --- |
 | `py-pkg` | a Python package, for other projects to import | `pypi`, and its documentation to `pages` |
-| `py-cli` | a Python [Typer](https://typer.tiangolo.com/) CLI tool | `pypi` |
 | `py-api` | a Python [FastAPI](https://fastapi.tiangolo.com/) service, in an image | `ghcr`, GitHub's registry of images |
 | `ts-pkg` | a TypeScript package, for other projects to import | `npm` |
 | `rs-pkg` | a Rust package, for other projects to use | `crates-io` |

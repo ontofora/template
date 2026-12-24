@@ -13,14 +13,6 @@ require_ignore_directive_reasons = "error"
 [[modules]]
 path = "[= module =]"
 depends_on = []
-[% elif 'py-cli' in here %]
-[[modules]]
-path = "[= module =].cli"
-depends_on = ["[= module =].greeting"]
-
-[[modules]]
-path = "[= module =].greeting"
-depends_on = []
 [% elif 'py-api' in here %]
 [[modules]]
 path = "[= module =].app"

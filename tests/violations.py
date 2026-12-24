@@ -42,15 +42,15 @@ def a(value: int) -> int:
     return 0
 '''
 
-# `tool.cli` does use `tool.greeting`.
+# `service.app` does use `service.settings`.
 MODULES = """source_roots = ["py/*/src"]
 
 [[modules]]
-path = "tool.cli"
+path = "service.app"
 depends_on = []
 
 [[modules]]
-path = "tool.greeting"
+path = "service.settings"
 depends_on = []
 """
 CLIENT = "ts/client/src/index.ts"
@@ -125,16 +125,16 @@ VIOLATIONS = {
             {"docs/site/index.md": "# Demo\n\n[a](missing.md)\n"},
         ),
     ],
-    "py-cli": [
+    "py-api": [
         hook(
             "architecture",
-            {"src/py_cli/a.py": f"{DOC}from py_cli import greeting\n\nA = greeting\n"},
-            says="src/py_cli/a.py --> src/py_cli/greeting.py",
+            {"src/py_api/a.py": f"{DOC}from py_api.settings import Settings\n\nA = Settings\n"},
+            says="src/py_api/a.py --> src/py_api/settings.py",
         ),
         hook(  # A new module that `tach.toml` does not list.
             "tach-modules",
-            {"src/py_cli/a.py": f"{DOC}from py_cli.greeting import greeting\n\nA = greeting\n"},
-            says="cannot depend on 'py_cli.greeting'",
+            {"src/py_api/a.py": f"{DOC}from py_api.settings import Settings\n\nA = Settings\n"},
+            says="cannot depend on 'py_api.settings'",
         ),
     ],
     "ts-pkg": [
@@ -193,8 +193,8 @@ VIOLATIONS = {
         hook(
             "architecture",
             {},
-            "uv add --quiet --package tool core",
-            says="py/tool --> py/core",
+            "uv add --quiet --package service core",
+            says="py/service --> py/core",
         ),
         hook(
             "architecture",

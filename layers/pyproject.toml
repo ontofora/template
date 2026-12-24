@@ -18,15 +18,6 @@ license = "MIT"
 license-files = ["LICENSE"]
 classifiers = ["Typing :: Typed"]
 dependencies = []
-[% elif 'py-cli' in here %]
-license = "MIT"
-license-files = ["LICENSE"]
-dependencies = [
-    "typer>=0.29",
-]
-
-[project.scripts]
-"[= name =]" = "[= module =].cli:app"
 [% elif 'py-api' in here %]
 classifiers = ["Private :: Do Not Upload"] # Its image is its release.
 dependencies = [

@@ -13,7 +13,6 @@ HERE = Path(__file__).parents[1]
 
 EXAMPLES: dict[str, dict[str, Any]] = {
     "py-pkg": {"publish": ["pypi", "pages"]},
-    "py-cli": {"publish": ["pypi"]},
     "py-api": {"publish": ["ghcr"]},
     "ts-pkg": {"name": "@example/ts-pkg", "publish": ["npm"]},
     "rs-pkg": {"publish": ["crates-io"]},
@@ -102,7 +101,6 @@ def fill(template: Path, monorepo: Path, languages: Sequence[str]) -> None:
     """Add a project of each kind in these languages to a monorepo."""
     for kind, path in (
         ("py-pkg", "py/core"),
-        ("py-cli", "py/tool"),
         ("py-api", "py/service"),
         ("ts-pkg", "ts/client"),
         ("rs-pkg", "rs/engine"),

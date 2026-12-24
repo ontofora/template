@@ -28,7 +28,6 @@ kinds: # `when: false`: never asked, but computed for the questions and files be
   when: false
   default: |
     py-pkg: {is: "a Python package, for other projects to import", layers: [py], publishes: [pypi, pages]}
-    py-cli: {is: "a Python Typer CLI tool", layers: [py], publishes: [pypi]}
     py-api: {is: "a Python FastAPI service, in an image", layers: [py, docker], publishes: [ghcr]}
     ts-pkg: {is: "a TypeScript package, for other projects to import", layers: [ts], publishes: [npm]}
     rs-pkg: {is: "a Rust package, for other projects to use", layers: [rs], publishes: [crates-io]}

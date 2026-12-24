@@ -97,6 +97,7 @@ def test_a_release_gives_every_project_its_version(
     """A project that uses another needs it at that version, in what it publishes too."""
     root = clone(example("monorepo"), tmp_path)
     run(root, "git", "tag", "v0.1.0")
+    render(template, root / "py/tool", kind="py-pkg", in_monorepo=True)
     render(template, root / "ts/web", kind="ts-pkg", in_monorepo=True)
     render(template, root / "rs/words", kind="rs-pkg", in_monorepo=True)
     tool(root, "cargo", "add", "--package", "engine", "words")
@@ -110,7 +111,7 @@ def test_a_release_gives_every_project_its_version(
     with ZipFile(root / "dist/py/tool-0.2.0-py3-none-any.whl") as wheel:
         metadata = wheel.read("tool-0.2.0.dist-info/METADATA").decode()
     needs = re.findall("Requires-Dist: (.*)\n", metadata)
-    assert needs == ["core==0.2.0", "engine==0.2.0", "typer>=0.29"]
+    assert needs == ["core==0.2.0", "engine==0.2.0"]
     (binding,) = (root / "dist/py").glob("engine-0.2.0-*.whl")
     with ZipFile(binding) as wheel:
         assert {"engine/__init__.pyi", "engine/py.typed"} <= set(wheel.namelist())
