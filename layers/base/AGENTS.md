@@ -40,7 +40,6 @@
 ## Python
 
 - `uv add --raw <name>` leaves the version to `uv.lock`; add `--dev` for a tool. Leave `--raw` out for what a published package needs to run: its users do not get the lock file.
-- A command is a [Typer](https://typer.tiangolo.com) app in `src/<module>/cli.py`, named in `pyproject.toml` under `[project.scripts]`. The work is in other modules, as mutmut skips a decorated function.
 - Where a rule holds for any input, test it with hypothesis.
 [% if 'monorepo' in here %]
 - One project uses another through `uv add --package <name> <other>`. The classifier `Private :: Do Not Upload` makes one private.
