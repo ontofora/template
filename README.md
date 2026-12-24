@@ -8,7 +8,7 @@ With [uv](https://docs.astral.sh/uv/) installed, and [mise](https://mise.jdx.dev
 
 ```sh
 uvx copier copy https://github.com/ontofora/template.git my-project
-cd my-project && git init -b main && mise trust && mise install && just setup
+cd my-project && git init -b main && mise trust && mise install && just setup && just fix
 git add --all && git commit -m "feat: start" && just ci
 ```
 
@@ -17,7 +17,6 @@ git add --all && git commit -m "feat: start" && just ci
 | Kind | Makes | Publishes to |
 | --- | --- | --- |
 | `py-pkg` | a Python package, for other projects to import | `pypi`, and its documentation to `pages` |
-| `py-cli` | a Python [Typer](https://typer.tiangolo.com/) CLI tool | `pypi` |
 | `py-api` | a Python [FastAPI](https://fastapi.tiangolo.com/) service, in an image | `ghcr`, GitHub's registry of images |
 | `ts-pkg` | a TypeScript package, for other projects to import | `npm` |
 | `rs-pkg` | a Rust package, for other projects to use | `crates-io` |
@@ -30,10 +29,10 @@ git add --all && git commit -m "feat: start" && just ci
 
 ## Change it later
 
-- **Add a project to a monorepo:** at its root, `uvx copier copy https://github.com/ontofora/template.git <language>/<name>`, as `py/engine`, answering yes to "in a monorepo". Then `just setup`.
+- **Add a project to a monorepo:** at its root, `uvx copier copy https://github.com/ontofora/template.git <language>/<name>`, as `py/engine`, answering yes to "in a monorepo". Then `just setup && just fix`.
 - **Change an answer**, to publish it after all or to add a language or a binding: `uvx copier update`, which asks again.
 - **Get the template's changes:** with the [Renovate app](https://github.com/apps/renovate) on the repository, each release of the template arrives as a pull request, merged with the project's own edits. Look for:
-  - a new tool or dependency: the checks fail until you run `mise install && just setup` and commit the lock files;
+  - a new tool or dependency: the checks fail until you run `mise install && just setup && just fix` and commit what that writes;
   - conflict markers, where both changed a line: the checks fail on them;
   - a file the template dropped or renamed, which goes with the edits made to it;
   - an edit to one of several similar blocks, which can land in another.

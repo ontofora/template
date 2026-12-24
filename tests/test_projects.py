@@ -30,10 +30,11 @@ def just(project: Path, *recipe: str) -> None:
 
 
 def ready(project: Path) -> Path:
-    """Install what a new project needs, which writes its lock files, and commit those."""
+    """Do what the README asks for a new project, which writes its lock files, and commit it."""
     with FileLock(TOOLS):  # rustup, which mise uses, cannot install twice at once.
         run(project, "mise", "install")
     tool(project, "just", "setup")
+    tool(project, "just", "fix")
     commit(project, "chore: lock")
     return project
 
@@ -96,6 +97,7 @@ def test_a_release_gives_every_project_its_version(
     """A project that uses another needs it at that version, in what it publishes too."""
     root = clone(example("monorepo"), tmp_path)
     run(root, "git", "tag", "v0.1.0")
+    render(template, root / "py/tool", kind="py-pkg", in_monorepo=True)
     render(template, root / "ts/web", kind="ts-pkg", in_monorepo=True)
     render(template, root / "rs/words", kind="rs-pkg", in_monorepo=True)
     tool(root, "cargo", "add", "--package", "engine", "words")
@@ -109,7 +111,7 @@ def test_a_release_gives_every_project_its_version(
     with ZipFile(root / "dist/py/tool-0.2.0-py3-none-any.whl") as wheel:
         metadata = wheel.read("tool-0.2.0.dist-info/METADATA").decode()
     needs = re.findall("Requires-Dist: (.*)\n", metadata)
-    assert needs == ["core==0.2.0", "engine==0.2.0", "typer>=0.29"]
+    assert needs == ["core==0.2.0", "engine==0.2.0"]
     (binding,) = (root / "dist/py").glob("engine-0.2.0-*.whl")
     with ZipFile(binding) as wheel:
         assert {"engine/__init__.pyi", "engine/py.typed"} <= set(wheel.namelist())
@@ -156,6 +158,7 @@ def test_the_first_commit_and_a_branch_pass_the_hooks(template: Path, tmp_path: 
     with FileLock(TOOLS):
         run(project, "mise", "install")
     tool(project, "just", "setup")
+    tool(project, "just", "fix")
     run(project, "git", "add", "--all")
     tool(project, "git", "commit", "--message", "feat: start")
     run(project, "git", "switch", "--create", "more")
@@ -173,6 +176,27 @@ def test_a_path_narrows_check_and_fix(example: Callable[[str], Path], tmp_path: 
     tool(copy, "just", "fix", "a b.md")
     assert (copy / "a b.md").read_text() != ugly
     assert (copy / "c.md").read_text() == ugly
+
+
+def test_the_skills_stay_as_upstream_wrote_them(
+    example: Callable[[str], Path], tmp_path: Path
+) -> None:
+    copy = clone(example("mixed"), tmp_path)
+    skill = {
+        "SKILL.md": "# A\n### B\n```python\na = 'teh'\n```\n",
+        "a.py": "a = 'teh'\n",
+        "a.ts": "var a = 'teh'\n",
+    }
+    folder = copy / ".agents/skills/a"
+    folder.mkdir(parents=True)
+    for name, text in skill.items():
+        (folder / name).write_text(text)
+    run(copy, "git", "add", "--all")  # The checks read what git tracks.
+    tool(copy, "just", "fix")
+    tool(copy, "just", "check")
+    tool(copy, "uv", "run", "ruff", "format")  # By hand, on everything.
+    tool(copy, "bun", "fmt")
+    assert {name: (folder / name).read_text() for name in skill} == skill
 
 
 def test_a_worktree_works_like_a_clone(example: Callable[[str], Path], tmp_path: Path) -> None:

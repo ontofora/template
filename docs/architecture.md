@@ -14,7 +14,7 @@ Each file belongs to one layer. What another layer adds to it stands in that fil
 
 - `[% if %]` and `[% endif %]` stand on lines of their own, which leave nothing behind. The blank line that sets a part apart stands inside it, at its start.
 - Projects add their own lines at the end of a file. So a layer's lines go above the common ones: at the end, an update would conflict.
-- The commands that differ by language are in `layers/just/`: a file per language for a project of its own, and one for a monorepo.
+- The commands that differ by language are in `layers/just/`: a file per language for a project of its own, and one for a monorepo. What writes the end of a project's `docs/architecture.md` is there too.
 
 ## Make a change
 

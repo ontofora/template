@@ -42,15 +42,15 @@ def a(value: int) -> int:
     return 0
 '''
 
-# `tool.cli` does use `tool.greeting`.
+# `service.app` does use `service.settings`.
 MODULES = """source_roots = ["py/*/src"]
 
 [[modules]]
-path = "tool.cli"
+path = "service.app"
 depends_on = []
 
 [[modules]]
-path = "tool.greeting"
+path = "service.settings"
 depends_on = []
 """
 CLIENT = "ts/client/src/index.ts"
@@ -125,6 +125,26 @@ VIOLATIONS = {
             {"docs/site/index.md": "# Demo\n\n[a](missing.md)\n"},
         ),
     ],
+    "py-api": [
+        hook(
+            "architecture",
+            {"src/py_api/a.py": f"{DOC}from py_api.settings import Settings\n\nA = Settings\n"},
+            says="src/py_api/a.py --> src/py_api/settings.py",
+        ),
+        hook(  # A new module that `tach.toml` does not list.
+            "tach-modules",
+            {"src/py_api/a.py": f"{DOC}from py_api.settings import Settings\n\nA = Settings\n"},
+            says="cannot depend on 'py_api.settings'",
+        ),
+    ],
+    "ts-pkg": [
+        hook(
+            "architecture",
+            {"src/a.ts": '/**\n * A.\n */\nimport { greet } from "./index.ts";\n\ngreet("a");\n'},
+            says="src/a.ts --> src/index.ts",
+        ),
+        hook("architecture", {"src/a.ts": 'import "./missing.ts";\n'}, says="Could not resolve"),
+    ],
     "monorepo": [
         Violation(
             "just build-crates",
@@ -167,6 +187,21 @@ VIOLATIONS = {
         hook("ty", {CORE: f'{DOC}A: int = "a"\n'}),
         hook("tach", {CORE: f"{DOC}import fastapi\n\nA = fastapi\n"}),
         hook("tach-modules", {"tach.toml": MODULES}),
+        hook(
+            "architecture", {"py/core/src/core/__init__.py": '"""B | C."""\n'}, says="| B \\| C. |"
+        ),
+        hook(
+            "architecture",
+            {},
+            "uv add --quiet --package service core",
+            says="py/service --> py/core",
+        ),
+        hook(
+            "architecture",
+            {"ts/client/package.json": '{ "name": "client", "dependencies": { "client": "*" } }\n'},
+            says="ts/client --> ts/client",
+        ),
+        hook("architecture", {"docs/architecture.md": "# Architecture\n"}),
         hook("vulture", {CORE: f'{DOC}\ndef unused() -> None:\n    """A."""\n'}),
         hook("complexipy", {CORE: COMPLEX}),
         hook("hadolint", {"py/core/Dockerfile": "FROM python:latest\nRUN cd /tmp\n"}),
