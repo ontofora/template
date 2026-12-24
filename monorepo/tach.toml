@@ -1,7 +1,11 @@
 # What a package imports is what its pyproject.toml declares, no more and no less.
-# What a package's own modules may use of each other goes here once it has some: https://docs.gauge.sh/usage/configuration
 source_roots = ["py/*/src"]
+exact = true # What a module no longer uses has to leave its list below.
+root_module = "forbid" # Once one module is listed, each that uses it has to be too.
+forbid_circular_dependencies = true
 
 [rules]
 unused_ignore_directives = "error"
 require_ignore_directive_reasons = "error"
+
+# What each module may use of the others. List a new one here: https://docs.gauge.sh/usage/configuration
