@@ -177,6 +177,27 @@ def test_a_path_narrows_check_and_fix(example: Callable[[str], Path], tmp_path: 
     assert (copy / "c.md").read_text() == ugly
 
 
+def test_the_skills_stay_as_upstream_wrote_them(
+    example: Callable[[str], Path], tmp_path: Path
+) -> None:
+    copy = clone(example("mixed"), tmp_path)
+    skill = {
+        "SKILL.md": "# A\n### B\n```python\na = 'teh'\n```\n",
+        "a.py": "a = 'teh'\n",
+        "a.ts": "var a = 'teh'\n",
+    }
+    folder = copy / ".agents/skills/a"
+    folder.mkdir(parents=True)
+    for name, text in skill.items():
+        (folder / name).write_text(text)
+    run(copy, "git", "add", "--all")  # The checks read what git tracks.
+    tool(copy, "just", "fix")
+    tool(copy, "just", "check")
+    tool(copy, "uv", "run", "ruff", "format")  # By hand, on everything.
+    tool(copy, "bun", "fmt")
+    assert {name: (folder / name).read_text() for name in skill} == skill
+
+
 def test_a_worktree_works_like_a_clone(example: Callable[[str], Path], tmp_path: Path) -> None:
     copy = clone(example("ts-pkg"), tmp_path)
     run(copy, "git", "worktree", "add", "--quiet", ".claude/worktrees/tree")

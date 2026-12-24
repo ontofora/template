@@ -4,6 +4,7 @@
 # https://prek.j178.dev/configuration/
 default_install_hook_types = ["pre-commit", "commit-msg"]
 default_stages = ["pre-commit"]
+exclude = '^\.agents/skills/' # Copied from upstream: skills-lock.json holds their hashes.
 
 [[repos]]
 repo = "builtin" # https://prek.j178.dev/reference/built-in-hooks/

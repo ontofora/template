@@ -11,6 +11,10 @@ randomize = true # No test leans on another. A failure names its seed.
 
 [fmt]
 printWidth = 100
+ignorePatterns = [".agents/skills/"] # Copied from upstream: skills-lock.json holds their hashes.
+
+[lint]
+ignorePatterns = [".agents/skills/"]
 
 [lint.categories]
 correctness = "error"
