@@ -6,6 +6,7 @@ test *args:
 # What a release publishes
 build: build-docker
 [% else %]
+
 # What a release publishes, in dist/
 build:
     uv build --out-dir dist/py
