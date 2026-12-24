@@ -1,11 +1,13 @@
 {
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
   "testRunner": "command",
-  "commandRunner": { "command": "bun test[= ' $PROJECT' if 'monorepo' in here else '' =]" },
+  "commandRunner": { "command": "bun test --bail[= ' $PROJECT' if 'monorepo' in here else '' =]" },
 [% if 'monorepo' not in here %]
   "mutate": ["src/**/*.ts"],
 [% endif %]
   "ignorePatterns": [".*", "dist"[= ', "py", "rs", "target"' if 'monorepo' in here else '' =]],
+  "concurrency": "50%",
+  "timeoutMS": 30000,
   "reporters": ["clear-text"],
   "tsconfigFile": "none",
   "thresholds": { "break": 80 }
