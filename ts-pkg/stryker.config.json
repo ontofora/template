@@ -1,9 +1,11 @@
 {
   "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
   "testRunner": "command",
-  "commandRunner": { "command": "bun test" },
+  "commandRunner": { "command": "bun test --bail" },
   "mutate": ["src/**/*.ts"],
   "ignorePatterns": [".*", "dist"],
+  "concurrency": "50%",
+  "timeoutMS": 30000,
   "reporters": ["clear-text"],
   "tsconfigFile": "none",
   "thresholds": { "break": 80 }
