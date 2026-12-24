@@ -131,6 +131,11 @@ VIOLATIONS = {
             {"src/py_cli/a.py": f"{DOC}from py_cli import greeting\n\nA = greeting\n"},
             says="src/py_cli/a.py --> src/py_cli/greeting.py",
         ),
+        hook(  # A new module that `tach.toml` does not list.
+            "tach-modules",
+            {"src/py_cli/a.py": f"{DOC}from py_cli.greeting import greeting\n\nA = greeting\n"},
+            says="cannot depend on 'py_cli.greeting'",
+        ),
     ],
     "ts-pkg": [
         hook(
