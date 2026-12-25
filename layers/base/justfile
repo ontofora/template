@@ -50,7 +50,8 @@ check *paths:
 [% include "layers/just/quiet.just" %]
 
 # What CI runs on every change: `check`, `test` and `build`, that the tests cite documents that exist, and that each commit has no secret and a place in the changelog
-ci: check && test covered build
+ci: check test build
+    shopt -s nullglob && just quiet qms check dist/tests/*.xml # Before the first test there are no results.
     just quiet betterleaks git --redact --no-banner --log-level=warn .
     just quiet git-cliff --unreleased
 
@@ -66,11 +67,10 @@ audit:
     just quiet [= 'just ' if 'monorepo' in here else '' =]cargo deny --locked check advisories
 [% endif %]
 
-[% include "layers/just/covered.just" %]
-
 # Writes the next version, read from the commits, into the changelog and the packages. `just release major` picks it
 [script]
-release bump="auto": test (covered "--strict")
+release bump="auto": test
+    just quiet qms check --strict dist/tests/*.xml
     just quiet git-cliff --bump "$1" --output CHANGELOG.md
     version=$(RUST_LOG=warn git-cliff --bump "$1" --bumped-version | tr -d v)
 [% if 'rs' in here %]

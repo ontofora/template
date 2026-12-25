@@ -28,7 +28,7 @@ hooks = [
     { id = "ty", name = "ty", entry = "uv run --locked ty check tests", language = "system", files = '^tests/.*\.py$', pass_filenames = false, priority = 0 },
     { id = "rumdl", name = "rumdl", entry = "rumdl check", language = "system", types = ["markdown"], exclude = '^layers/(setup|badges|base/AGENTS|.*/README)\.md$', priority = 0 },
     { id = "typos", name = "typos", entry = "typos --isolated --config _typos.toml", language = "system", types = ["text"], exclude = '^(layers/(.*/)?(Cargo|pyproject)\.toml|tests/(test_projects|violations)\.py)$', priority = 0 },
-    { id = "just-fmt", name = "just --fmt", entry = "just --fmt --check", language = "system", files = '^(justfile|layers/just/(covered|quiet)\.just)$', pass_filenames = false, priority = 0 },
+    { id = "just-fmt", name = "just --fmt", entry = "just --fmt --check", language = "system", files = '^(justfile|layers/just/quiet\.just)$', pass_filenames = false, priority = 0 },
     { id = "qms", name = "qms check", entry = "qms check", language = "system", files = '^docs/qms/', pass_filenames = false, priority = 0 },
     { id = "arbitre", name = "arbitre", entry = "arbitre", language = "system", files = '^\.github/workflows/', pass_filenames = false, priority = 0 },
     { id = "betterleaks", name = "betterleaks", entry = "betterleaks --redact --no-banner --log-level=warn", language = "system", priority = 0 },
