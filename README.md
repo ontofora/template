@@ -1,5 +1,7 @@
 # template
 
+[![ci](https://github.com/ontofora/template/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/ontofora/template/actions/workflows/ci.yml)
+
 Starts a project with its checks, tests, builds and releases in place, consistently applied, per best-practices, and keeps it up to date. It is for whoever wants a project to be reliable and disciplined from its first commit. [Look at the projects it makes on the `renders` branch](https://github.com/ontofora/template/tree/renders).
 
 ## Start a project

@@ -1,4 +1,5 @@
 # [= name =]
+[% include "layers/badges.md" %]
 
 [= description =]
 
