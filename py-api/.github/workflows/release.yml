@@ -35,7 +35,7 @@ jobs:
       - run: grep -F "## [${GITHUB_REF_NAME#v}]" CHANGELOG.md # `just release` wrote this version.
       - run: just setup
       - run: just ci
-      - run: just covered
+      - run: qms check --strict dist/tests/*.xml
 
   # The first push makes a private package: make it public once, in the package's settings.
   # https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry
