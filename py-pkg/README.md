@@ -1,5 +1,8 @@
 # py-pkg
 
+[![ci](https://github.com/example/demo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/example/demo/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/py-pkg)](https://pypi.org/project/py-pkg/)
+
 A demo.
 
 ## Use

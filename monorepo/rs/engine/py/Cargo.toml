@@ -12,7 +12,7 @@ doc = false
 test = false # pytest tests it.
 
 [dependencies]
-engine = { path = ".." }
+"engine" = { path = ".." } # In quotes, so that Renovate can read the template.
 pyo3 = { version = "0.30", features = ["abi3t-py315"] } # One wheel for every Python from 3.15.
 
 [lints]

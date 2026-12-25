@@ -1,5 +1,7 @@
 # monorepo
 
+[![ci](https://github.com/example/demo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/example/demo/actions/workflows/ci.yml)
+
 A demo.
 
 Each project has its own folder, under its language: `py/<name>`, `ts/<name>`, `rs/<name>`. The root holds what they share: the checks, their settings and the lock files. They have one version, and are released together.

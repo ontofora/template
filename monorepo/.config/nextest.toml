@@ -1,0 +1,3 @@
+# https://nexte.st/docs/configuration/
+[profile.default.junit]
+path = "../../../dist/tests/rs.xml" # From target/nextest/default/. `qms` reads it.

@@ -1,5 +1,8 @@
 # @example/ts-pkg
 
+[![ci](https://github.com/example/demo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/example/demo/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@example/ts-pkg)](https://www.npmjs.com/package/@example/ts-pkg)
+
 A demo.
 
 ## Use

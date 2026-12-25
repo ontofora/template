@@ -6,6 +6,8 @@
   "concurrency": "50%",
   "timeoutMS": 30000,
   "reporters": ["clear-text"],
+  "clearTextReporter": { "reportTests": false, "reportScoreTable": false },
+  "logLevel": "warn",
   "tsconfigFile": "none",
   "thresholds": { "break": 80 }
 }

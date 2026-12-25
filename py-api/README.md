@@ -1,5 +1,7 @@
 # py-api
 
+[![ci](https://github.com/example/demo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/example/demo/actions/workflows/ci.yml)
+
 A demo.
 
 ## Run

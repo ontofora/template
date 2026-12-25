@@ -1,5 +1,8 @@
 # rs-pkg
 
+[![ci](https://github.com/example/demo/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/example/demo/actions/workflows/ci.yml)
+[![crates.io](https://img.shields.io/crates/v/rs-pkg)](https://crates.io/crates/rs-pkg)
+
 A demo.
 
 ## Use

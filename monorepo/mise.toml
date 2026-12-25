@@ -8,12 +8,13 @@ minimum_release_age = "7d" # A compromised release is usually caught within days
 
 [tools]
 hadolint = "latest"
-uv = "latest" # It brings Python (.python-version) and the Python tools (uv.lock).
+uv = "latest" # It installs qms, and brings Python (.python-version) and the Python tools (uv.lock).
 bun = "latest"
 rust = { version = "latest", profile = "minimal", components = ["clippy", "llvm-tools", "rustfmt"], targets = ["wasm32-unknown-unknown"] }
 "aqua:taiki-e/cargo-llvm-cov" = "latest"
 cargo-deny = "latest"
 "github:sourcefrog/cargo-mutants" = "latest"
+cargo-nextest = "latest" # cargo's own test runner cannot write JUnit XML.
 just = "latest"
 prek = "latest"
 git-cliff = "latest"
@@ -23,3 +24,4 @@ rumdl = "latest"
 typos = "latest"
 shellcheck = "latest" # arbitre runs it on the scripts in workflows.
 "github:jdx/arbitre" = "latest"
+"pypi:ontofora-qms" = { version = "latest", python = "3.15", minimum_release_age = "0s" } # Its lock is in .mise/locks/. From 2027 on, it can wait seven days too.

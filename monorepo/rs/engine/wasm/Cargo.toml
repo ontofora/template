@@ -12,7 +12,7 @@ doc = false
 test = false # bun tests it.
 
 [dependencies]
-engine = { path = ".." }
+"engine" = { path = ".." } # In quotes, so that Renovate can read the template.
 wasm-bindgen = "0.2"
 
 [lints]

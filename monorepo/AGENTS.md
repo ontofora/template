@@ -10,6 +10,7 @@ monorepo: A demo.
 | `docs/glossary.md` | the project's ubiquitous language |
 | `docs/architecture.md` | the projects, what each is responsible for, and what uses what |
 | `docs/conventions.md` | how to design, name and write |
+| `docs/qms/` | what was agreed about the product, and why: `qms --help` |
 | `README.md` | how to set up, release, and add a project |
 | `justfile`, `prek.toml` | the commands, and the checks |
 
@@ -19,7 +20,9 @@ monorepo: A demo.
 - Use [Conventional Commit](https://www.conventionalcommits.org) messages: the changelog and the next version come from it.
 - A new clone or worktree first needs `mise install && just setup`. Where `just` is not found, put `mise exec --` before a command.
 - `just` lists the commands. Use `just check` regularly, `just ci` before you push. `just fix` rewrites what a tool can, such as the end of `docs/architecture.md`.
+- Commands print only what is wrong. A path narrows `check`, `test`, `build` and `mutate`, and `JUST_VERBOSE=1 just test` prints everything.
 - `just check` lists every `NOTE:`, which a person left. Resolve one when it concerns your change, then delete it; never write one.
+- Before you write a document in `docs/qms/`, or name a test after one: `qms guide`.
 - Where a check is wrong about a line, suppress it on that line alone, with the reason.
 
 ## Monorepo
