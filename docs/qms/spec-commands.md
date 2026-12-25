@@ -1,5 +1,5 @@
 ---
-status: draft
+status: active
 because: req-same-commands
 ---
 
