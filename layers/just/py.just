@@ -1,6 +1,6 @@
 # The tests, and how much they cover. With arguments, only the tests they pick, without the coverage
 test *args:
-    just quiet uv run --locked pytest "${@:---cov}"
+    just quiet uv run --locked pytest --junit-xml=dist/tests/py.xml "${@:---cov}"
 [% if 'docker' in here %]
 
 # What a release publishes
@@ -15,7 +15,7 @@ build:
 [% endif %]
 [% endif %]
 
-# Whether the tests catch enough planted mistakes. Slow: CI runs it after a merge
+# Whether the tests catch enough planted mistakes.
 [script]
 mutate:
     rm -rf mutants # A second run would trust results that a changed constant made wrong.

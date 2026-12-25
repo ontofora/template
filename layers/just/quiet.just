@@ -1,8 +1,12 @@
-# Runs a command, and shows what it printed only if it fails. `JUST_VERBOSE=1 just test` shows all, as it comes
+# Runs a command, and shows what it printed only if it fails, or with `JUST_VERBOSE=1`
 [no-cd]
 [no-exit-message]
 [private]
-[script("bash")]
+[script]
 quiet *command:
     [ -z "${JUST_VERBOSE:-}" ] || exec "$@"
-    output=$("$@" 2>&1) || { status=$?; printf '%s\n' "$output"; exit "$status"; }
+    said=$(mktemp)
+    trap 'cat "$said"; rm "$said"' EXIT
+    trap 'exit 143' INT TERM # Shows what it has when someone stops it, such as a test that hangs.
+    "$@" > "$said" 2>&1
+    : > "$said"

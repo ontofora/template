@@ -61,10 +61,30 @@ NESTED = (
     + "}\n" * 6
     + "return 0;\n}\n"
 )
+FLAT = (
+    "export function a(n: number): number {\n  let m = 0;\n"
+    + "".join(f"  if (n > {each}) m += n;\n" for each in range(16))
+    + "  return m;\n}\n"
+)
 LINES = '    console.log("never run");\n' * 30
 
 CRATE = "src/lib.rs"
 RUST_BRANCHES = "".join(f"    if n > {each} {{\n        m += n;\n    }}\n" for each in range(16))
+
+DESIGN = (
+    "vulture",
+    "complexipy",
+    "tach-modules",
+    "cannot depend on",
+    "knip",
+    "cargo-clippy\n",
+    "complexity",
+    "max-depth",
+    "no-extraneous-dependencies",
+    "below 80%",
+    "under breaking threshold",
+)
+"""What the violations of good design say: complex or dead code, forbidden uses, weak tests."""
 
 VIOLATIONS = {
     "rs-pkg": [
@@ -120,6 +140,34 @@ VIOLATIONS = {
     ],
     "py-pkg": [
         Violation(
+            "just test",
+            "1 failed",
+            {"tests/test_a.py": "def test_a() -> None:\n    assert 1 == 2\n"},
+        ),
+        Violation(
+            "just test",
+            "Required test coverage of 95.0% not reached",
+            {"src/py_pkg/a.py": "a = 1\n" * 20},
+        ),
+        Violation(
+            "just mutate",
+            "below 80%",
+            {
+                "tests/test_py_pkg.py": "import py_pkg\n\n\n"
+                'def test_a() -> None:\n    py_pkg.greet("a", shout=False)\n'
+            },
+        ),
+        Violation(
+            "just release",
+            "req-a: no test that ran cites it",
+            {
+                "docs/qms/need-a.md": "---\nstatus: active\n---\n\n# A\n\n"
+                "As a user, I want a, so that b.\n",
+                "docs/qms/req-a.md": "---\nstatus: active\nbecause: need-a\n---\n\n# A\n\n"
+                "It shall a.\n",
+            },
+        ),
+        Violation(
             "just build",
             "page does not exist",
             {"docs/site/index.md": "# Demo\n\n[a](missing.md)\n"},
@@ -138,6 +186,33 @@ VIOLATIONS = {
         ),
     ],
     "ts-pkg": [
+        Violation(
+            "just test",
+            "(fail) planted",
+            {
+                "tests/a.test.ts": 'import { expect, test } from "bun:test";\n\n'
+                'test("planted", () => {\n  expect(1).toBe(2);\n});\n'
+            },
+        ),
+        Violation(
+            "just test",
+            "| 3-32",
+            {
+                "src/more.ts": "export function more(on: boolean): void {\n  if (on) {\n"
+                f"{LINES}  }}\n}}\n",
+                "tests/more.test.ts": 'import { test } from "bun:test";\n'
+                'import { more } from "../src/more.ts";\n\ntest("more", () => more(false));\n',
+            },
+        ),
+        Violation(
+            "just mutate",
+            "under breaking threshold",
+            {
+                "tests/index.test.ts": 'import { test } from "bun:test";\n'
+                'import { greet } from "../src/index.ts";\n\n'
+                'test("a", () => {\n  greet("a");\n});\n'
+            },
+        ),
         hook(
             "architecture",
             {"src/a.ts": '/**\n * A.\n */\nimport { greet } from "./index.ts";\n\ngreet("a");\n'},
@@ -146,6 +221,22 @@ VIOLATIONS = {
         hook("architecture", {"src/a.ts": 'import "./missing.ts";\n'}, says="Could not resolve"),
     ],
     "monorepo": [
+        Violation(
+            "just test rs/engine",
+            "assertion `left == right` failed",
+            {"rs/engine/tests/a.rs": "//! A.\n\n#[test]\nfn a() {\n    assert_eq!(1, 2);\n}\n"},
+        ),
+        Violation("just test", "TOTAL", {"rs/engine/tests/greet.rs": "//! A.\n"}),
+        Violation(
+            "just mutate rs/engine",
+            "below 80%",
+            {
+                "rs/engine/src/lib.rs": "//! A.\n\n/// A.\n#[must_use]\n"
+                "pub fn greet(name: &str) -> String {\n    name.into()\n}\n",
+                "rs/engine/tests/greet.rs": "//! A.\n\n#[test]\nfn a() {\n"
+                '    let _ = engine::greet("");\n}\n',
+            },
+        ),
         Violation(
             "just build-crates",
             "couldn't read",  # As the file is not in the package.
@@ -175,6 +266,7 @@ VIOLATIONS = {
         hook("check-added-large-files", {"large.txt": "large\n" * 100_000}),
         hook("betterleaks", {"a.txt": SECRET}),
         hook("rumdl", {"a.md": "# A\n### B\n"}),
+        hook("qms", {"docs/qms/req-a.md": "# A\n"}),
         hook("typos", {"a.md": "# A\n\nTeh end.\n"}),
         hook("just-fmt", {}, r"""sh -c 'printf "a:\n  echo\n" >> justfile'"""),
         hook(
@@ -209,6 +301,16 @@ VIOLATIONS = {
         hook("bun-fmt", {CLIENT: "export const a = {  };\n"}),
         hook("bun-lint", {CLIENT: "export const a = 1;\nif (a == a) {\n}\n"}),
         hook("bun-lint", {CLIENT: NESTED}, says="max-depth"),
+        hook("bun-lint", {CLIENT: FLAT}, says="complexity"),
+        hook(
+            "knip",
+            {
+                "ts/client/src/more.ts": "export const a = 1;\nexport const b = 2;\n",
+                CLIENT: 'export { a } from "./more.ts";\n',
+            },
+            says="Unused exports",
+        ),
+        hook("knip", {}, "sh -c 'cd ts/client && bun add lodash'", says="Unused dependencies"),
         hook(
             "bun-lint",
             {

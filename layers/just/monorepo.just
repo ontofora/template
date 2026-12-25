@@ -2,7 +2,8 @@
 [script]
 test *paths:
     if [ $# -eq 0 ]; then
-        for language in [= languages | sort | join(' ') =]; do just "test-$language"; done
+        rm -rf dist/tests # No results of a project that is gone.
+        just test-all
     fi
     for path in "$@"; do
         case "$path" in
@@ -19,11 +20,15 @@ test *paths:
             *) echo "Start with a path, as [= languages[0] =]/engine: $path" && exit 1 ;;
         esac
     done
+
+[parallel]
+[private]
+test-all: [= languages | sort | map('regex_replace', '^', 'test-') | join(' ') =]
 [% if 'py' in here %]
 
 [private]
 test-py *args:
-    just quiet uv run --locked pytest "${@:---cov}"
+    just quiet uv run --locked pytest --junit-xml=dist/tests/py.xml "${@:---cov}"
 [% endif %]
 [% if 'ts' in here %]
 
@@ -36,7 +41,8 @@ test-ts *args:
     done
 [% endif %]
     [ $# -gt 0 ] || set -- --coverage --pass-with-no-tests # Before the first project.
-    just quiet bun test "$@"
+    mkdir -p dist/tests # bun does not.
+    just quiet bun test --parallel --reporter=junit --reporter-outfile=dist/tests/ts.xml "$@"
 [% endif %]
 [% if 'rs' in here %]
 
@@ -50,7 +56,7 @@ cargo *args:
 [script]
 test-rs *args:
     if [ $# -eq 0 ]; then
-        just quiet just cargo llvm-cov --quiet --locked --workspace --fail-under-lines 95
+        just quiet just cargo llvm-cov nextest --no-clean --cargo-quiet --locked --workspace --no-tests=pass --fail-under-lines 95
         just quiet just cargo test --quiet --locked --workspace --doc
         exit
     fi
@@ -121,7 +127,7 @@ build-rs project:
 [% endif %]
 [% endif %]
 
-# Whether the tests catch enough planted mistakes, in each project or in those named. Slow: CI runs it after a merge
+# Whether the tests catch enough planted mistakes, in each project or in those named.
 [script]
 mutate *projects:
     [ $# -gt 0 ] || set -- $(just projects)
