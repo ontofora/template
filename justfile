@@ -11,7 +11,7 @@ import "layers/just/quiet.just" # `just quiet`, as projects have it.
 # Installs the dependencies and the git hooks, after `mise install`
 setup:
     just quiet uv sync ${CI:+--locked}
-    just quiet prek install --scope repo
+    just quiet prek install --scope repo --hook-command "$(type -P mise) exec -- prek" # An editor commits without mise's tools.
 
 # Rewrites what a tool can fix, then checks
 fix *paths:
@@ -35,8 +35,9 @@ test-projects *args:
 render folder="renders":
     uv run --locked tests/examples.py "$1"
 
-# What CI runs on every change, beside `test-projects`: `check` and `test`, and that each commit has no secret and a place in the changelog
-ci: check && test
+# What CI runs on every change, beside `test-projects`: `check` and `test`, that the tests cite documents that exist, and that each commit has no secret and a place in the changelog
+ci: check test
+    just quiet qms check dist/tests/*.xml
     just quiet betterleaks git --redact --no-banner --log-level=warn .
     just quiet git-cliff --unreleased
 

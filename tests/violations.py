@@ -33,6 +33,8 @@ def history(says: str, message: str, text: str = "a\n") -> Violation:
 SECRET = f'token = "ghp_{"x7Kp2Lq9Rt4Vw8Zb3Nc6Md1Fg5Hj0SaYuEiO"}"\n'
 CORE = "py/core/src/core/a.py"
 DOC = '"""A."""\n\n'
+NEED = "---\nstatus: active\n---\n\n# A\n\nAs a user, I want a, so that b.\n"
+REQUIREMENT = "---\nstatus: active\nbecause: need-a\n---\n\n# A\n\nIt shall a.\n"
 CONFLICT = "<<<<<<< before updating\na\n=======\nb\n>>>>>>> after updating\n"
 BRANCHES = "".join(f"{'    ' * (depth + 1)}if value > {depth}:\n" for depth in range(6))
 COMPLEX = f'''{DOC}
@@ -161,10 +163,17 @@ VIOLATIONS = {
             "just release",
             "req-a: no test that ran cites it",
             {
-                "docs/qms/need-a.md": "---\nstatus: active\n---\n\n# A\n\n"
-                "As a user, I want a, so that b.\n",
-                "docs/qms/req-a.md": "---\nstatus: active\nbecause: need-a\n---\n\n# A\n\n"
-                "It shall a.\n",
+                "docs/qms/need-a.md": NEED,
+                "docs/qms/req-a.md": REQUIREMENT,
+            },
+        ),
+        Violation(
+            "just ci",
+            "cites req-aa, which does not exist; did you mean req-a?",
+            {
+                "docs/qms/need-a.md": NEED,
+                "docs/qms/req-a.md": REQUIREMENT,
+                "tests/test_a.py": "def test_req_aa__b() -> None:\n    assert True\n",
             },
         ),
         Violation(

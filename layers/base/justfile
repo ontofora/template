@@ -18,7 +18,8 @@ setup:
 [% if 'ts' in here %]
     just quiet bun install ${CI:+--frozen-lockfile}
 [% endif %]
-    just quiet prek install --scope repo # In a worktree too: git keeps one set of hooks for all.
+    # In a worktree too, as git keeps one set of hooks for all. An editor commits without mise's tools.
+    just quiet prek install --scope repo --hook-command "$(type -P mise) exec -- prek"
 
 # Rewrites what a tool can fix, then checks
 fix *paths:
@@ -48,8 +49,9 @@ check *paths:
 
 [% include "layers/just/quiet.just" %]
 
-# What CI runs on every change: `check`, `test` and `build`, and that each commit has no secret and a place in the changelog
-ci: check && test build
+# What CI runs on every change: `check`, `test` and `build`, that the tests cite documents that exist, and that each commit has no secret and a place in the changelog
+ci: check test build
+    shopt -s nullglob && just quiet qms check dist/tests/*.xml # Before the first test there are no results.
     just quiet betterleaks git --redact --no-banner --log-level=warn .
     just quiet git-cliff --unreleased
 
@@ -65,15 +67,10 @@ audit:
     just quiet [= 'just ' if 'monorepo' in here else '' =]cargo deny --locked check advisories
 [% endif %]
 
-# Whether tests show all that was agreed, by the results of the last `just test`. A release needs it
-[private]
-[script]
-covered:
-    ! compgen -G "docs/qms/*.md" > /dev/null || just quiet qms check --strict dist/tests/*.xml
-
 # Writes the next version, read from the commits, into the changelog and the packages. `just release major` picks it
 [script]
-release bump="auto": test covered
+release bump="auto": test
+    just quiet qms check --strict dist/tests/*.xml
     just quiet git-cliff --bump "$1" --output CHANGELOG.md
     version=$(RUST_LOG=warn git-cliff --bump "$1" --bumped-version | tr -d v)
 [% if 'rs' in here %]

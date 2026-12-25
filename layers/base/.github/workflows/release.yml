@@ -36,7 +36,7 @@ jobs:
       - run: grep -F "## [${GITHUB_REF_NAME#v}]" CHANGELOG.md # `just release` wrote this version.
       - run: just setup
       - run: just ci
-      - run: just covered
+      - run: qms check --strict dist/tests/*.xml
 [% if 'pypi' in here or 'npm' in here or 'pages' in here %]
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

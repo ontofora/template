@@ -12,7 +12,7 @@ because: req-same-commands
 | `just check` | runs the checks in `prek.toml`, and lists the notes that people left | in `ci` |
 | `just test` | runs the tests, and measures their coverage | in `ci` |
 | `just build` | makes what a release publishes | in `ci` |
-| `just ci` | `check`, `test` and `build`, and looks at every commit | on each pull request and merge |
+| `just ci` | `check`, `test` and `build`, and looks at every commit and documents that tests cite | on each pull request and merge |
 | `just mutate` | shows whether the tests notice planted mistakes | on each pull request and merge |
 | `just audit` | looks for known vulnerabilities | every day |
 | `just release` | checks that `test` covers every active document, writes the next version and its changelog, and says what to do next | |
