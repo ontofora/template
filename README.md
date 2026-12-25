@@ -22,7 +22,7 @@ git add --all && git commit -m "feat: start" && just ci
 | `rs-pkg` | a Rust package, for other projects to use | `crates-io` |
 | `monorepo` | several of these in one repository, in one or more languages | `pypi`, `npm`, `crates-io` and `ghcr` |
 
-- **Several packages that release together** are a [monorepo](docs/projects.md#monorepos). So is a Rust package that Python or JavaScript can use too.
+- **Several packages that release together** are a [monorepo](docs/qms/dec-monorepo-shares.md). So is a Rust package with py/wasm bindings.
 - **Before the first release**, each registry has to trust the repository. The comments in `.github/workflows/release.yml` say how. npm and crates.io want a first version published by hand.
 - **macOS** is untried: the commands count on GNU's `sed`, `cut`, `paste` and `xargs`.
 - **If `mise install` stops at GitHub's rate limit**, `export GITHUB_TOKEN=$(gh auth token)` first.
@@ -40,5 +40,6 @@ git add --all && git commit -m "feat: start" && just ci
 ## Read on
 
 - [Glossary](docs/glossary.md): the ubiquitous language used in this repo.
-- [Projects](docs/projects.md): the commands, checks and versions that every project shares.
+- [Commands](docs/qms/spec-commands.md), [checks](docs/qms/spec-checks.md) and [versions](docs/qms/dec-newest-after-seven-days.md): what every project shares.
+- [`docs/qms/`](docs/qms): what the template promises, and why.
 - [Architecture](docs/architecture.md): how this repository works, and how to change it.

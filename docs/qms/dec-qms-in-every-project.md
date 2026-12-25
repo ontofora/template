@@ -9,7 +9,7 @@ We put `qms` in `base`, for every project and without a question, because agents
 
 ## Alternatives
 
-**A question:** it doubles what we have to test, to spare a project an empty folder.
+**A question, with a layer of its own:** some 20 lines, and one more example to test. But the tools would be no less coupled: `qms` stays as independent, and a project can delete it either way. We can still add the question later, while a question can never be taken back (`spec-names-that-stay`).
 
 ## Consequences
 
