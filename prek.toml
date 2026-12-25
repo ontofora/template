@@ -1,0 +1,11 @@
+#:schema https://www.schemastore.org/prek.json
+# The git hooks: the same as in layers/base/prek.toml, which says why. `just check` has the other checks.
+default_install_hook_types = ["pre-commit", "commit-msg"]
+
+[[repos]]
+repo = "local"
+hooks = [
+    { id = "conventional-commit", name = "the message starts as `feat: `, `fix: ` or another type in cliff.toml", language = "pygrep", entry = '\A((build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(\([\w./-]+\))?!?: \S|Merge |Revert "|(fixup|squash|amend)! )', args = ["--negate"], stages = ["commit-msg"] },
+    { id = "not-on-main", name = "a commit goes on a branch: `git switch --create <name>`", entry = """bash -c '[ "$(git branch --show-current)" != main ] || ! git rev-parse --quiet --verify HEAD > /dev/null'""", language = "system", pass_filenames = false, stages = ["commit-msg"] },
+    { id = "betterleaks", name = "betterleaks", entry = "betterleaks --redact --no-banner --log-level=warn", language = "system", stages = ["pre-commit"] },
+]

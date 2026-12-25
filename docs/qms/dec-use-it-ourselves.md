@@ -9,8 +9,8 @@ We make our own tools, `qms` and `factory`, from the template, and hold this rep
 
 ## Alternatives
 
-**Render this repository from its own layers:** it is none of the kinds, and a faulty release would then break the repository that has to repair it.
+**Render this repository from its own layers:** we tried it, and it works. But it added some 260 lines to save 35, and this repository would run a release behind its own layers.
 
 ## Consequences
 
-What we learn in `qms` and `factory` (and anywhere else) becomes a change here, and returns to them as an update. What this repository shares with its projects is kept the same by hand.
+What we learn in `qms` and `factory` (and anywhere else) becomes a change here, and returns to them as an update. This repository uses the files of its own layers, through symlinks, where they are the same.

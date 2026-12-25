@@ -6,8 +6,10 @@ lockfile = true
 minimum_release_age = "7d"
 
 [tools]
+betterleaks = "latest"
 git-cliff = "latest"
 just = "latest"
+prek = "latest"
 rumdl = "latest"
 typos = "latest"
 uv = "latest"
