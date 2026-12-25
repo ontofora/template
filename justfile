@@ -6,7 +6,10 @@ set quiet
 set shell := ["bash", "-euo", "pipefail", "-c"]
 set script-interpreter := ["bash", "-euo", "pipefail"]
 
-import "layers/just/quiet.just" # `just quiet`, as projects have it.
+# `just covered` and `just quiet`, as projects have them.
+
+import "layers/just/covered.just"
+import "layers/just/quiet.just"
 
 # Installs the dependencies and the git hooks, after `mise install`
 setup:
@@ -36,8 +39,7 @@ render folder="renders":
     uv run --locked tests/examples.py "$1"
 
 # What CI runs on every change, beside `test-projects`: `check` and `test`, that the tests cite documents that exist, and that each commit has no secret and a place in the changelog
-ci: check test
-    just quiet qms check dist/tests/render.xml
+ci: check && test covered
     just quiet betterleaks git --redact --no-banner --log-level=warn .
     just quiet git-cliff --unreleased
 

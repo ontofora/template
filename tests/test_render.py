@@ -40,7 +40,7 @@ def test_req_same_commands__spec_commands__in_every_kind(
     }  # fmt: skip
     assert all(says.values())
     does = {each["recipe"] for each in recipes["ci"]["dependencies"]}
-    assert does == {"check", "test", "cited", "build"}
+    assert does == {"check", "test", "covered", "build"}
 
 
 def test_spec_names_that_stay__they_are_still_there(template: Path, tmp_path: Path) -> None:
