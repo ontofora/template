@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 env:
-  JUST_VERBOSE: 1 # A log is for looking back: it has everything.
+  JUST_VERBOSE: 1
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -25,10 +25,22 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0 # `just history` reads every commit.
+          fetch-depth: 0 # `just ci` reads every commit.
           persist-credentials: false
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
       - run: just setup
       - run: just ci
+      - run: just test-projects
         env:
           GITHUB_TOKEN: ${{ github.token }} # The projects install their tools: without it, GitHub limits the requests.
+
+  audit: # A job of its own: it has to run when a new tool broke a layer too.
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+      - run: just audit
