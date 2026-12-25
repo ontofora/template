@@ -2,7 +2,8 @@
 [script]
 test *paths:
     if [ $# -eq 0 ]; then
-        for language in [= languages | sort | join(' ') =]; do just "test-$language"; done
+        rm -rf dist/tests # No results of a project that is gone.
+        just test-all
     fi
     for path in "$@"; do
         case "$path" in
@@ -19,11 +20,15 @@ test *paths:
             *) echo "Start with a path, as [= languages[0] =]/engine: $path" && exit 1 ;;
         esac
     done
+
+[parallel]
+[private]
+test-all: [= languages | sort | map('regex_replace', '^', 'test-') | join(' ') =]
 [% if 'py' in here %]
 
 [private]
 test-py *args:
-    uv run --locked pytest "${@:---cov}"
+    just quiet uv run --locked pytest --junit-xml=dist/tests/py.xml "${@:---cov}"
 [% endif %]
 [% if 'ts' in here %]
 
@@ -32,17 +37,18 @@ test-py *args:
 test-ts *args:
 [% if 'rs' in here %]
     for manifest in $(git ls-files 'rs/*/wasm/package.json'); do
-        bun run --silent --cwd "$(dirname "$manifest")" prepare # bun does not see that a crate changed.
+        just quiet bun run --silent --cwd "$(dirname "$manifest")" prepare # bun does not see that a crate changed.
     done
 [% endif %]
     [ $# -gt 0 ] || set -- --coverage --pass-with-no-tests # Before the first project.
-    bun test "$@"
+    mkdir -p dist/tests # bun does not.
+    just quiet bun test --parallel --reporter=junit --reporter-outfile=dist/tests/ts.xml "$@"
 [% endif %]
 [% if 'rs' in here %]
 
 # cargo, once there is a crate: without one it fails
 [private]
-@cargo *args:
+cargo *args:
     [ -z "$(git ls-files 'rs/*.rs')" ] || cargo "$@"
 
 # A crate's tests, and those of its bindings
@@ -50,12 +56,12 @@ test-ts *args:
 [script]
 test-rs *args:
     if [ $# -eq 0 ]; then
-        just cargo llvm-cov --quiet --locked --workspace --fail-under-lines 95
-        just cargo test --quiet --locked --workspace --doc
+        just quiet just cargo llvm-cov nextest --no-clean --cargo-quiet --locked --workspace --no-tests=pass --fail-under-lines 95
+        just quiet just cargo test --quiet --locked --workspace --doc
         exit
     fi
     project=$(cut --delimiter=/ --fields=1,2 <<< "$1")
-    cargo test --quiet --locked --manifest-path "$project/Cargo.toml" "${@:2}"
+    just quiet cargo test --quiet --locked --manifest-path "$project/Cargo.toml" "${@:2}"
 [% if 'py' in here %]
     [ ! -d "$project/py" ] || just test-py "$project/py"
 [% endif %]
@@ -81,7 +87,7 @@ build *projects:
 [script]
 build-py project:
     cd "$1"
-    grep --quiet "Private :: Do Not Upload" pyproject.toml || uv build --out-dir "{{ justfile_directory() }}/dist/py" .
+    grep --quiet "Private :: Do Not Upload" pyproject.toml || just quiet uv build --out-dir "{{ justfile_directory() }}/dist/py" .
 [% endif %]
 [% if 'ts' in here %]
 
@@ -90,9 +96,9 @@ build-py project:
 build-ts project:
     cd "$1"
     if jq --exit-status .private package.json > /dev/null; then exit; fi
-    bun build --library --outdir dist/lib
+    just quiet bun build --library --outdir dist/lib
     sed -i "s/workspace:\*/$(jq --raw-output .version package.json)/" dist/lib/package.json # A project it uses, at the version they share.
-    bun pm pack --cwd dist/lib --destination "{{ justfile_directory() }}/dist/ts"
+    just quiet bun pm pack --cwd dist/lib --destination "{{ justfile_directory() }}/dist/ts"
 [% endif %]
 [% if 'rs' in here %]
 
@@ -102,8 +108,8 @@ build-ts project:
 build-crates:
     fresh=$(mktemp --directory) # In the same folder twice, cargo builds a crate against the first copy of another.
     trap 'rm -rf "$fresh"' EXIT
-    cargo publish --quiet --locked --workspace --dry-run --allow-dirty --target-dir "$fresh"
-    cargo doc --quiet --locked --workspace --no-deps --config 'build.warnings="deny"'
+    just quiet cargo publish --quiet --locked --workspace --dry-run --allow-dirty --target-dir "$fresh"
+    just quiet cargo doc --quiet --locked --workspace --no-deps --config 'build.warnings="deny"'
 
 # A crate's bindings
 [private]
@@ -111,17 +117,17 @@ build-crates:
 build-rs project:
 [% if 'py' in here %]
     if [ -d "$1/py" ]; then
-        uv run --locked maturin build --quiet --locked --release --sdist --zig --manifest-path "$1/py/Cargo.toml" --out dist/py
+        just quiet uv run --locked maturin build --quiet --locked --release --sdist --zig --manifest-path "$1/py/Cargo.toml" --out dist/py
     fi
 [% endif %]
 [% if 'ts' in here %]
     if [ -d "$1/wasm" ]; then
-        bun pm pack --cwd "$1/wasm" --destination "$PWD/dist/ts" # It runs `prepare`.
+        just quiet bun pm pack --cwd "$1/wasm" --destination "$PWD/dist/ts" # It runs `prepare`.
     fi
 [% endif %]
 [% endif %]
 
-# Whether the tests catch enough planted mistakes, in each project or in those named. Slow: CI runs it after a merge
+# Whether the tests catch enough planted mistakes, in each project or in those named.
 [script]
 mutate *projects:
     [ $# -gt 0 ] || set -- $(just projects)
@@ -135,8 +141,8 @@ mutate *projects:
 mutate-py project:
     cd "$1"
     rm -rf mutants # A second run would trust results that a changed constant made wrong.
-    uv run --locked mutmut run
-    uv run --locked mutmut export-cicd-stats
+    just quiet uv run --locked mutmut run
+    just quiet uv run --locked mutmut export-cicd-stats
     uv run --locked mutmut results # Those the tests missed: `uv run mutmut show <name>` shows one.
     jq --exit-status '.killed + .timeout >= 0.8 * .total or error("below 80%")' mutants/mutmut-cicd-stats.json > /dev/null
 [% endif %]
@@ -152,10 +158,10 @@ mutate-ts project:
 [script]
 mutate-rs project:
     cd "$1"
-    cargo mutants --output "{{ justfile_directory() }}/target" || [ $? -le 3 ] # 2 and 3: some were missed, or ran too long.
+    just quiet cargo mutants --output "{{ justfile_directory() }}/target" || [ $? -le 3 ] # 2 and 3: some were missed, or ran too long.
     jq --exit-status '.caught + .timeout >= 0.8 * (.total_mutants - .unviable) or error("below 80%")' "{{ justfile_directory() }}/target/mutants.out/outcomes.json" > /dev/null
 [% endif %]
 
 [private]
 projects:
-    @git ls-files ':(glob)py/*/pyproject.toml' ':(glob)ts/*/package.json' ':(glob)rs/*/Cargo.toml' | xargs --no-run-if-empty dirname
+    git ls-files ':(glob)py/*/pyproject.toml' ':(glob)ts/*/package.json' ':(glob)rs/*/Cargo.toml' | xargs --no-run-if-empty dirname

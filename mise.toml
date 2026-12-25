@@ -6,8 +6,13 @@ lockfile = true
 minimum_release_age = "7d"
 
 [tools]
+betterleaks = "latest"
 git-cliff = "latest"
 just = "latest"
+prek = "latest"
 rumdl = "latest"
 typos = "latest"
+shellcheck = "latest"
 uv = "latest"
+"github:jdx/arbitre" = "latest"
+"pypi:ontofora-qms" = { version = "latest", python = "3.15", minimum_release_age = "0s" } # From 2027 on, it can wait seven days too.

@@ -1,5 +1,24 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended", ":maintainLockFilesWeekly"],
-  "minimumReleaseAge": "7 days"
+  "minimumReleaseAge": "7 days",
+  "mise": { "lockFileMaintenance": { "enabled": false } },
+  "packageRules": [
+    {
+      "description": "Their registries give no date to wait for.",
+      "matchManagers": ["dockerfile"],
+      "minimumReleaseAge": null
+    },
+    {
+      "description": "Projects get these with a release, and a chore makes none.",
+      "matchFileNames": ["layers/**"],
+      "semanticCommitType": "fix"
+    },
+    {
+      "description": "No date to wait for either: uv.toml makes uv wait.",
+      "matchUpdateTypes": ["lockFileMaintenance"],
+      "minimumReleaseAge": null,
+      "semanticCommitType": "chore"
+    }
+  ]
 }

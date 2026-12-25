@@ -37,7 +37,7 @@ A thin crate that lets another language use a crate. It converts; the crate does
 _Avoid_: wrapper, port
 
 **Check**:
-A rule that a tool enforces on a **project**.
+Anything that deterministically judges a **project**: a lint rule, a type check, a test, the coverage. Broader than what the `just check` command entails.
 _Avoid_: gate, lint (one sort of check)
 
 **Planted mistake**:

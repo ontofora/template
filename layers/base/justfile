@@ -3,31 +3,32 @@
 
 set default-list
 set positional-arguments
+set quiet
 set shell := ["bash", "-euo", "pipefail", "-c"]
 set script-interpreter := ["bash", "-euo", "pipefail"]
 
 # Installs the dependencies and the git hooks, after `mise install`
 setup:
 [% if 'rs' in here %]
-    cargo fetch ${CI:+--locked}
+    just quiet cargo fetch ${CI:+--locked}
 [% endif %]
 [% if 'py' in here %]
-    uv sync --all-packages ${CI:+--locked}
+    just quiet uv sync --all-packages ${CI:+--locked}
 [% endif %]
 [% if 'ts' in here %]
-    bun install ${CI:+--frozen-lockfile}
+    just quiet bun install ${CI:+--frozen-lockfile}
 [% endif %]
-    prek install --scope repo # In a worktree too: git keeps one set of hooks for all.
+    just quiet prek install --scope repo # In a worktree too: git keeps one set of hooks for all.
 
 # Rewrites what a tool can fix, then checks
 fix *paths:
-    -@git ls-files -z --cached --others --exclude-standard --error-unmatch -- "$@" | prek run -qq --stage manual --files0-from /dev/stdin
-    @just check "$@"
+    -git ls-files -z --cached --others --exclude-standard --error-unmatch -- "$@" | prek run -qq --stage manual --files0-from /dev/stdin
+    just check "$@"
 
 # Every check in prek.toml, on what git does not ignore: prints those that fail, and the notes that people left
 check *paths:
-    @git ls-files -z --cached --others --exclude-standard --error-unmatch -- "$@" | prek run --quiet --files0-from /dev/stdin
-    @git grep --untracked -nE '(^|[^`])NOTE:' -- "$@" ':!justfile' || true
+    git ls-files -z --cached --others --exclude-standard --error-unmatch -- "$@" | prek run $([ -n "${JUST_VERBOSE:-}" ] && echo --verbose || echo --quiet) --files0-from /dev/stdin
+    git grep --untracked -nE '(^|[^`])NOTE:' -- "$@" ':!*justfile' || true
 
 [% if 'monorepo' in here %]
 [% include "layers/just/monorepo.just" %]
@@ -45,51 +46,59 @@ check *paths:
 
 [% include "layers/just/architecture.just" %]
 
+[% include "layers/just/quiet.just" %]
+
 # What CI runs on every change: `check`, `test` and `build`, and that each commit has no secret and a place in the changelog
 ci: check && test build
-    betterleaks git --redact --no-banner --log-level=warn .
-    git-cliff --unreleased > /dev/null
+    just quiet betterleaks git --redact --no-banner --log-level=warn .
+    just quiet git-cliff --unreleased
 
 # No dependency with a known vulnerability. CI runs it every day
 audit:
 [% if 'py' in here %]
-    uv audit --locked --preview-features audit-command
+    just quiet uv audit --locked --preview-features audit-command
 [% endif %]
 [% if 'ts' in here %]
-    bun audit --audit-level=high
+    just quiet bun audit --audit-level=high
 [% endif %]
 [% if 'rs' in here %]
-    [= 'just ' if 'monorepo' in here else '' =]cargo deny --locked check advisories
+    just quiet [= 'just ' if 'monorepo' in here else '' =]cargo deny --locked check advisories
 [% endif %]
+
+# Whether tests show all that was agreed, by the results of the last `just test`. A release needs it
+[private]
+[script]
+covered:
+    ! compgen -G "docs/qms/*.md" > /dev/null || just quiet qms check --strict dist/tests/*.xml
 
 # Writes the next version, read from the commits, into the changelog and the packages. `just release major` picks it
 [script]
-release bump="auto":
-    git-cliff --bump "$1" --output CHANGELOG.md
-    version=$(git-cliff --bump "$1" --bumped-version | tr -d v)
+release bump="auto": test covered
+    just quiet git-cliff --bump "$1" --output CHANGELOG.md
+    version=$(RUST_LOG=warn git-cliff --bump "$1" --bumped-version | tr -d v)
 [% if 'rs' in here %]
     sed -i "s/^version = .*/version = \"$version\"/" Cargo.toml
 [% if 'monorepo' in here %]
     sed -i "s/version = \"[^\"]*\", path = /version = \"$version\", path = /" $(git ls-files 'rs/*Cargo.toml') Cargo.toml # A crate it uses, at the version they share.
 [% endif %]
-    cargo update --workspace
+    just quiet cargo update --workspace
 [% endif %]
 [% if 'monorepo' in here and 'py' in here %]
     names=$(uv workspace list | paste --serial --delimiters '|')
     for manifest in $(git ls-files ':(glob)py/*/pyproject.toml'); do
-        uv version --frozen --project "$(dirname "$manifest")" "$version"
+        just quiet uv version --frozen --project "$(dirname "$manifest")" "$version"
         sed -i -E "s/^( +\"($names)(\[.*\])?)(==.*)?\"/\1==$version\"/" "$manifest" # A project it uses, at the version they share.
     done
-    uv lock
+    just quiet uv lock
 [% elif 'py' in here %]
-    uv version "$version"
+    just quiet uv version "$version"
 [% endif %]
 [% if 'monorepo' in here and 'ts' in here %]
     for manifest in $(git ls-files ':(glob)ts/*/package.json' 'rs/*/wasm/package.json'); do
-        (cd "$(dirname "$manifest")" && bun pm pkg set version="$version")
+        (cd "$(dirname "$manifest")" && just quiet bun pm pkg set version="$version")
     done
-    bun install
+    just quiet bun install
 [% elif 'ts' in here %]
-    bun pm pkg set version="$version"
+    just quiet bun pm pkg set version="$version"
 [% endif %]
-    echo "Commit and merge this, then tag that commit v$version and push the tag: that releases it."
+    echo "Next: commit this and merge it. Then, on the merged commit: git tag -m v$version v$version && git push origin v$version"

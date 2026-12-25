@@ -38,7 +38,7 @@ The first kind in a new language also needs a layer for that language:
 1. Its settings in `layers/<language>/`, a link in `render/`, and a choice in `languages` in `copier.yml`.
 2. Its commands in `layers/just/`, and its part of what `git grep "'rs' in here"` shows.
 3. Its manifest in `layers/`, with a link in `layers/monorepo/`.
-4. A column in [Projects](projects.md#checks).
+4. A column in [What the checks catch](qms/spec-checks.md).
 
 ## Add a question
 
@@ -59,11 +59,7 @@ The tests run rendered projects on Linux, but nothing has gone through these for
 
 ## Names that stay
 
-Projects and registries record these, and nothing can change them there. So never rename:
-
-- a question in `copier.yml`, or one of its values: an update would drop the answer, without an error;
-- `release.yml` and its environments, which PyPI, npm and crates.io trust;
-- the folders `py/`, `ts/` and `rs/`.
+Projects and registries record some names, so [never rename these](qms/spec-names-that-stay.md).
 
 ## Release
 

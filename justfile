@@ -2,44 +2,51 @@
 
 set default-list
 set positional-arguments
+set quiet
+set shell := ["bash", "-euo", "pipefail", "-c"]
+set script-interpreter := ["bash", "-euo", "pipefail"]
 
-# Installs the dependencies, after `mise install`
+import "layers/just/quiet.just" # `just quiet`, as projects have it.
+
+# Installs the dependencies and the git hooks, after `mise install`
 setup:
-    uv sync
+    just quiet uv sync ${CI:+--locked}
+    just quiet prek install --scope repo
 
 # Rewrites what a tool can fix, then checks
-fix: && check
-    rumdl check --fix --quiet README.md AGENTS.md docs
-    uv run ruff check --fix-only tests
-    uv run ruff format tests
+fix *paths:
+    -git ls-files -z --cached --others --exclude-standard --error-unmatch -- "$@" | prek run -qq --stage manual --files0-from /dev/stdin
+    just check "$@"
 
-# The tests' lint, format and types, and the documents. A project's own checks run in `test-projects`
-check:
-    rumdl check --quiet README.md AGENTS.md docs
-    typos README.md AGENTS.md docs
-    uv run --locked ruff check tests
-    uv run --locked ruff format --check tests
-    uv run --locked ty check tests
+# Every check in prek.toml, on what git does not ignore: prints those that fail, and the notes that people left
+check *paths:
+    git ls-files -z --cached --others --exclude-standard --error-unmatch -- "$@" | prek run $([ -n "${JUST_VERBOSE:-}" ] && echo --verbose || echo --quiet) --files0-from /dev/stdin
+    git grep --untracked -nE '(^|[^`])NOTE:' -- "$@" ':!*justfile' || true
 
 # What rendering and updating write, in seconds
 test *args:
-    uv run --locked pytest -n auto tests/test_render.py "$@"
+    just quiet uv run --locked pytest -n auto --junit-xml=dist/tests/render.xml tests/test_render.py "$@"
 
-# Rendered projects at work: each passes its own checks, and each check catches its violation. Takes a few minutes, and docker
+# Rendered projects at work, which takes a few minutes and docker: each passes its own checks, and each check catches its violation
 test-projects *args:
-    uv run --locked pytest -n auto tests/test_projects.py "$@"
+    just quiet uv run --locked pytest -n auto --junit-xml=dist/tests/projects.xml tests/test_projects.py "$@"
 
 # An example of each project, written into a folder to look at
 render folder="renders":
     uv run --locked tests/examples.py "$1"
 
-# A place in the changelog for each commit
-history:
-    git-cliff --unreleased > /dev/null
+# What CI runs on every change, beside `test-projects`: `check` and `test`, and that each commit has no secret and a place in the changelog
+ci: check && test
+    just quiet betterleaks git --redact --no-banner --log-level=warn .
+    just quiet git-cliff --unreleased
 
-# Writes the next version, read from the commits, into the changelog. Commit it, and tag the merged commit
-release:
-    git-cliff --bump --output CHANGELOG.md
+# No dependency with a known vulnerability. CI runs it every week
+audit:
+    just quiet uv audit --locked --preview-features audit-command
 
-# What CI runs
-ci: check history test test-projects
+# Writes the next version, read from the commits, into the changelog
+[script]
+release bump="auto":
+    just quiet git-cliff --bump "$1" --output CHANGELOG.md
+    version=$(RUST_LOG=warn git-cliff --bump "$1" --bumped-version)
+    echo "Next: commit this and merge it. Then, on the merged commit: git tag -m $version $version && git push origin $version"

@@ -1,6 +1,7 @@
 """What a render and an update write, without running the project."""
 
 import json
+import re
 lazy from pathlib import Path
 
 import copier
@@ -23,14 +24,39 @@ def test_a_project_does_not_name_where_it_came_from(
 ) -> None:
     rendered = files(render(template, tmp_path / "demo", **EXAMPLES[name]))
     del rendered[".copier-answers.yml"]  # Copier's own record does.
-    assert [path for path, text in rendered.items() if "ontofora" in text.lower()] == []
+    named = {path: text.lower().replace("pypi:ontofora-qms", "") for path, text in rendered.items()}
+    assert [path for path, text in named.items() if "ontofora" in text] == []
 
 
 @pytest.mark.parametrize("name", EXAMPLES)
-def test_every_command_says_what_it_does(template: Path, tmp_path: Path, name: str) -> None:
+def test_req_same_commands__spec_commands__in_every_kind(
+    template: Path, tmp_path: Path, name: str
+) -> None:
     project = render(template, tmp_path / "demo", **EXAMPLES[name])
     recipes = json.loads(run(project, "just", "--dump", "--dump-format=json")[1])["recipes"]
-    assert [each for each, its in recipes.items() if not (its["private"] or its["doc"])] == []
+    says = {each: its["doc"] for each, its in recipes.items() if not its["private"]}
+    assert set(says) == {
+        "setup", "fix", "check", "test", "build", "ci", "mutate", "audit", "release"
+    }  # fmt: skip
+    assert all(says.values())
+    does = {each["recipe"] for each in recipes["ci"]["dependencies"]}
+    assert does == {"check", "test", "build"}
+
+
+def test_spec_names_that_stay__they_are_still_there(template: Path, tmp_path: Path) -> None:
+    monorepo = render(template, tmp_path / "demo", **EXAMPLES["monorepo"])
+    fill(template, monorepo, EXAMPLES["monorepo"]["languages"])
+
+    def answered(path: str) -> set[str]:
+        text = (monorepo / path / ".copier-answers.yml").read_text()
+        return set(re.findall(r"^(\w+):", text, re.MULTILINE))
+
+    assert {"kind", "name", "description", "languages", "publish"} <= answered(".")
+    assert {"in_monorepo", "repository"} <= answered("py/core")
+    assert "bindings" in answered("rs/engine")
+    assert all((monorepo / folder).is_dir() for folder in ("py", "ts", "rs"))
+    release = (monorepo / ".github/workflows/release.yml").read_text()
+    assert {"pypi", "crates-io"} <= set(re.findall("environment: (.*)\n", release))
 
 
 @pytest.mark.parametrize("kind", EXAMPLES)
@@ -93,7 +119,7 @@ def edit(path: Path, old: str, new: str) -> None:
     path.write_text(text.replace(old, new))
 
 
-def test_an_update_keeps_the_projects_edit_and_shows_its_own_change(update: Update) -> None:
+def test_req_update_keeps_edits__and_shows_its_own_change(update: Update) -> None:
     ty = update.project / "ty.toml"
     ty.write_text(ty.read_text() + "# mine\n")
     edit(update.layers / "py/ty.toml", 'all = "error"', 'all = "warn"')
@@ -104,14 +130,29 @@ def test_an_update_keeps_the_projects_edit_and_shows_its_own_change(update: Upda
     assert "+_commit: v1.1.0" in diff
 
 
-def test_an_update_leaves_the_samples_to_the_project(update: Update) -> None:
+def test_req_update_keeps_edits__and_the_samples(update: Update) -> None:
     (update.project / "tests/test_demo.py").write_text("# mine\n")
     (update.layers / "py-pkg/tests/test_[= module =].py").write_text("# theirs\n")
-    (update.project / "docs/glossary.md").unlink()
-    (update.layers / "base/docs/glossary.md").write_text("# Theirs\n")
+    (update.layers / "py-pkg/src/[= module =]/__init__.py").write_text("# theirs\n")
+    for name in ("glossary", "architecture"):
+        (update.project / f"docs/{name}.md").write_text("# Mine\n")
+        (update.layers / f"base/docs/{name}.md").write_text("# Theirs\n")
     diff = update.run()
-    assert "tests/" not in diff
-    assert "docs/" not in diff
+    assert [part for part in ("src/", "tests/", "docs/") if part in diff] == []
+
+
+def test_req_update_keeps_edits__and_the_samples_of_a_binding(
+    template: Path, tmp_path: Path
+) -> None:
+    project = start(
+        template, tmp_path / "demo", kind="rs-pkg", in_monorepo=True, bindings=["rs-py"]
+    )
+    (project / "py/src/lib.rs").write_text("// mine\n")
+    commit(project, "chore: edit")
+    (template / "layers/rs-py/py/src/lib.rs").write_text("// theirs\n")
+    release(template, "v1.1.0")
+    copier.run_update(project, defaults=True, skip_answered=True, overwrite=True, quiet=True)
+    assert (project / "py/src/lib.rs").read_text() == "// mine\n"
 
 
 @pytest.mark.parametrize(

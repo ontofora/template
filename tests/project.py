@@ -28,7 +28,7 @@ for kind, answers in EXAMPLES.items():
 
 def isolate(folder: Path) -> None:
     """Hide this machine's configuration; what is in `folder` may run."""
-    for name in ("CI", "VIRTUAL_ENV"):
+    for name in ("CI", "JUST_VERBOSE", "VIRTUAL_ENV"):
         os.environ.pop(name, None)
     (folder / "copier.yml").write_text("{}\n")
     os.environ |= {
