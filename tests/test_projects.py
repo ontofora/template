@@ -11,6 +11,7 @@ import tarfile
 import tomllib
 from pathlib import Path
 from tempfile import gettempdir
+from time import perf_counter
 from zipfile import ZipFile
 lazy from collections.abc import Callable
 
@@ -77,18 +78,50 @@ def passes(project: Path, into: Path) -> None:
 
 
 @pytest.mark.parametrize("name", EXAMPLES)
-def test_a_project_passes_its_own_checks(
+def test_req_new_project_passes__with_everything_it_can_have(
     example: Callable[[str], Path], tmp_path: Path, name: str
 ) -> None:
     passes(example(name), tmp_path)
 
 
 @pytest.mark.parametrize("language", EXAMPLES["monorepo"]["languages"])
-def test_an_empty_monorepo_passes_its_own_checks(
+def test_req_new_project_passes__as_an_empty_monorepo(
     template: Path, tmp_path: Path, language: str
 ) -> None:
     root = start(template, tmp_path / "empty", kind="monorepo", languages=[language])
     passes(ready(root), tmp_path)
+
+
+@pytest.mark.parametrize("name", EXAMPLES)
+def test_req_feedback_short__of_what_passes_at_most_the_image(
+    example: Callable[[str], Path], tmp_path: Path, name: str
+) -> None:
+    copy = clone(example(name), tmp_path)
+    for recipe in ("setup", "fix", "ci", "audit"):
+        lines = tool(copy, "just", recipe)[1].splitlines()
+        assert [line for line in lines if ":dev is sha256:" not in line] == []
+
+
+def test_spec_commands__verbose_prints_everything(
+    example: Callable[[str], Path], tmp_path: Path
+) -> None:
+    copy = clone(example("py-pkg"), tmp_path)
+    assert " passed in " in tool(copy, "env", "JUST_VERBOSE=1", "just", "test")[1]
+
+
+@pytest.mark.parametrize("name", EXAMPLES)
+def test_req_feedback_quick__within_ten_seconds(
+    example: Callable[[str], Path], tmp_path: Path, name: str
+) -> None:
+    copy = clone(example(name), tmp_path)
+    for recipe in ("check", "test"):
+        tool(copy, "just", recipe)  # Compiles, and fills the caches.
+        took = []
+        for _ in range(3):  # The best of three, as other tests run beside this one.
+            began = perf_counter()
+            tool(copy, "just", recipe)
+            took.append(perf_counter() - began)
+        assert min(took) <= 10
 
 
 def test_a_release_gives_every_project_its_version(
@@ -137,7 +170,7 @@ def test_a_release_gives_every_project_its_version(
         for violation in violations
     ],
 )
-def test_a_check_catches(
+def test_req_check_proven__req_design_checked__it_catches(
     example: Callable[[str], Path], tmp_path: Path, name: str, violation: Violation
 ) -> None:
     copy = clone(example(name), tmp_path)
@@ -209,7 +242,7 @@ def test_a_worktree_works_like_a_clone(example: Callable[[str], Path], tmp_path:
     just(copy, "check")  # Does not see what is in the worktree.
 
 
-def test_every_hook_has_a_violation(example: Callable[[str], Path]) -> None:
+def test_req_check_proven__every_hook_has_a_violation(example: Callable[[str], Path]) -> None:
     config = tomllib.loads((example("monorepo") / "prek.toml").read_text())
     hooks = {
         hook["id"]

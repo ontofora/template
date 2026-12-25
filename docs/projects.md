@@ -4,18 +4,7 @@ What every project from this template shares, whatever its language. The map in 
 
 ## Commands
 
-The same [just](https://just.systems/man/en/) commands work in every project, and CI runs them too.
-
-| When | Run | In CI |
-| --- | --- | --- |
-| After cloning | `just setup` | |
-| While working | `just fix`, `just test` | |
-| Before pushing | `just ci`: `check`, `test`, `build`, and a look at every commit | on every pull request and merge |
-| When you doubt the tests | `just mutate` | after every merge |
-| When you doubt the dependencies | `just audit` | every day |
-| To release | `just release`, commit and merge it, then tag that commit `vX.Y.Z` | the tag publishes |
-
-A path narrows a command: `just check README.md`, `just test tests/test_a.py`, or in a monorepo `just build py/engine`. Without one, it covers everything; only then does `just test` measure the coverage.
+The same [just](https://just.systems/man/en/) commands work in every project: [what each does](qms/spec-commands.md).
 
 ## Checks
 
@@ -55,7 +44,7 @@ For the rest, each language has its own tool:
 
 A manifest (`mise.toml`, `pyproject.toml`, `package.json`, `Cargo.toml`) names the tools and dependencies; its lock file holds their versions. A new project starts with the newest, and Renovate moves them from then on. What a published package depends on also has a lowest version in the manifest, as whoever installs it does not get the lock. Actions and base images have no lock file: the template pins them, and its updates move them.
 
-Nothing younger than seven days gets in, as a compromised release is usually found by then.
+Nothing younger than seven days gets in, as a compromised release is usually found by then. Base images are the exception: their registries give no date, so their updates are proposed at once.
 
 ## Monorepos
 

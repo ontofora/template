@@ -11,6 +11,9 @@ on:
 permissions:
   contents: read
 
+env:
+  JUST_VERBOSE: 1 # A log is for looking back: it has everything.
+
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true

@@ -10,6 +10,9 @@ on:
 
 permissions: {}
 
+env:
+  JUST_VERBOSE: 1 # A log is for looking back: it has everything.
+
 concurrency: # A newer commit replaces the run of an older one.
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true

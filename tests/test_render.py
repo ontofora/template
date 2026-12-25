@@ -1,6 +1,7 @@
 """What a render and an update write, without running the project."""
 
 import json
+import re
 lazy from pathlib import Path
 
 import copier
@@ -31,6 +32,34 @@ def test_every_command_says_what_it_does(template: Path, tmp_path: Path, name: s
     project = render(template, tmp_path / "demo", **EXAMPLES[name])
     recipes = json.loads(run(project, "just", "--dump", "--dump-format=json")[1])["recipes"]
     assert [each for each, its in recipes.items() if not (its["private"] or its["doc"])] == []
+
+
+@pytest.mark.parametrize("name", EXAMPLES)
+def test_req_same_commands__spec_commands__in_every_kind(
+    template: Path, tmp_path: Path, name: str
+) -> None:
+    project = render(template, tmp_path / "demo", **EXAMPLES[name])
+    recipes = json.loads(run(project, "just", "--dump", "--dump-format=json")[1])["recipes"]
+    commands = {each for each, its in recipes.items() if not its["private"]}
+    assert commands == {
+        "setup", "fix", "check", "test", "build", "ci", "mutate", "audit", "release"
+    }  # fmt: skip
+
+
+def test_spec_names_that_stay__they_are_still_there(template: Path, tmp_path: Path) -> None:
+    monorepo = start(template, tmp_path / "demo", **EXAMPLES["monorepo"])
+    fill(template, monorepo, EXAMPLES["monorepo"]["languages"])
+    answers = {
+        path: (monorepo / path / ".copier-answers.yml").read_text()
+        for path in (".", "py/core", "ts/client", "rs/engine")
+    }
+    for question in ("kind", "name", "description", "languages", "publish"):
+        assert f"\n{question}: " in answers["."] or f"\n{question}:\n" in answers["."]
+    assert "\nin_monorepo: true\n" in answers["py/core"]
+    assert "\nrepository: " in answers["py/core"]
+    assert "\nbindings:\n" in answers["rs/engine"]
+    release = (monorepo / ".github/workflows/release.yml").read_text()
+    assert {"pypi", "crates-io"} <= set(re.findall("environment: (.*)\n", release))
 
 
 @pytest.mark.parametrize("kind", EXAMPLES)
@@ -93,7 +122,7 @@ def edit(path: Path, old: str, new: str) -> None:
     path.write_text(text.replace(old, new))
 
 
-def test_an_update_keeps_the_projects_edit_and_shows_its_own_change(update: Update) -> None:
+def test_req_update_keeps_edits__and_shows_its_own_change(update: Update) -> None:
     ty = update.project / "ty.toml"
     ty.write_text(ty.read_text() + "# mine\n")
     edit(update.layers / "py/ty.toml", 'all = "error"', 'all = "warn"')
@@ -104,7 +133,7 @@ def test_an_update_keeps_the_projects_edit_and_shows_its_own_change(update: Upda
     assert "+_commit: v1.1.0" in diff
 
 
-def test_an_update_leaves_the_samples_to_the_project(update: Update) -> None:
+def test_req_update_keeps_edits__and_the_samples(update: Update) -> None:
     (update.project / "tests/test_demo.py").write_text("# mine\n")
     (update.layers / "py-pkg/tests/test_[= module =].py").write_text("# theirs\n")
     (update.project / "docs/glossary.md").unlink()
