@@ -19,7 +19,7 @@ lazy from collections.abc import Callable
 import pytest
 from filelock import FileLock
 from project import EXAMPLES, commit, copy_template, fill, render, run, start, tool
-from violations import DESIGN, VIOLATIONS, Violation
+from violations import DESIGN, NEED, VIOLATIONS, Violation
 
 TOOLS = Path(gettempdir()) / "template-tools.lock"
 MIXED = EXAMPLES["monorepo"] | {"languages": ["py", "ts"], "publish": ["pypi", "npm", "ghcr"]}
@@ -94,6 +94,7 @@ def test_req_new_project_passes__req_feedback_short__as_an_empty_monorepo(
     template: Path, tmp_path: Path, language: str
 ) -> None:
     root = start(template, tmp_path / "empty", kind="monorepo", languages=[language])
+    (root / "docs/qms/need-a.md").write_text(NEED)  # Agreed on before there is a test.
     passes(ready(root), tmp_path)
 
 
@@ -238,9 +239,10 @@ def test_the_first_commit_and_a_branch_pass_the_hooks(template: Path, tmp_path: 
     tool(project, "just", "setup")
     tool(project, "just", "fix")
     run(project, "git", "add", "--all")
-    tool(project, "git", "commit", "--message", "feat: start")
+    bare = "env", "PATH=/usr/bin:/bin"  # As an editor does, without the tools.
+    run(project, *bare, "git", "commit", "--message", "feat: start")
     run(project, "git", "switch", "--create", "more")
-    tool(project, "git", "commit", "--allow-empty", "--message", "feat: more")
+    run(project, *bare, "git", "commit", "--allow-empty", "--message", "feat: more")
 
 
 def test_spec_commands__a_path_narrows(example: Callable[[str], Path], tmp_path: Path) -> None:

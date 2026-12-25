@@ -33,6 +33,7 @@ jobs:
       - run: just test-projects
         env:
           GITHUB_TOKEN: ${{ github.token }} # The projects install their tools: without it, GitHub limits the requests.
+      - run: qms check dist/tests/*.xml
 
   audit: # A job of its own: it has to run when a new tool broke a layer too.
     if: github.event_name == 'schedule'

@@ -1,5 +1,5 @@
 ---
-status: active
+status: draft
 because: [req-check-proven, req-design-checked]
 ---
 
@@ -15,7 +15,7 @@ In every project, as far as it has them:
 | Wrong or unsafe workflows | arbitre, shellcheck |
 | A commit on `main`, or without a place in the changelog | git hooks, git-cliff |
 | An outdated end of `docs/architecture.md` | `just architecture` |
-| Faulty documents; before a release, uncovered ones | qms |
+| Faulty documents, and tests that misspell one; before a release, uncovered ones | qms |
 | Images that break good practice, or do not start | hadolint, `HEALTHCHECK` |
 
 By language:

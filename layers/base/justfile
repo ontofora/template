@@ -18,7 +18,8 @@ setup:
 [% if 'ts' in here %]
     just quiet bun install ${CI:+--frozen-lockfile}
 [% endif %]
-    just quiet prek install --scope repo # In a worktree too: git keeps one set of hooks for all.
+    # In a worktree too, as git keeps one set of hooks for all. An editor commits without mise's tools.
+    just quiet prek install --scope repo --hook-command "$(type -P mise) exec -- prek"
 
 # Rewrites what a tool can fix, then checks
 fix *paths:
@@ -48,8 +49,8 @@ check *paths:
 
 [% include "layers/just/quiet.just" %]
 
-# What CI runs on every change: `check`, `test` and `build`, and that each commit has no secret and a place in the changelog
-ci: check && test build
+# What CI runs on every change: `check`, `test` and `build`, that the tests cite documents that exist, and that each commit has no secret and a place in the changelog
+ci: check && test cited build
     just quiet betterleaks git --redact --no-banner --log-level=warn .
     just quiet git-cliff --unreleased
 
@@ -64,6 +65,13 @@ audit:
 [% if 'rs' in here %]
     just quiet [= 'just ' if 'monorepo' in here else '' =]cargo deny --locked check advisories
 [% endif %]
+
+# Whether the documents that tests cite exist, by the results of the last `just test`
+[private]
+[script]
+cited:
+    results=$(grep --files-with-matches --no-messages "<testcase" dist/tests/*.xml || true) # None before the first test.
+    ! compgen -G "docs/qms/*.md" > /dev/null || just quiet qms check $results
 
 # Whether tests show all that was agreed, by the results of the last `just test`. A release needs it
 [private]
