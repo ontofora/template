@@ -39,6 +39,10 @@ git add --all && git commit -m "feat: start" && just ci
   - a file the template dropped or renamed, which goes with the edits made to it;
   - an edit to one of several similar blocks, which can land in another.
 
+## Licence
+
+This repository is under the [AGPL](LICENSE). A project made with it is not: it is yours, and starts under the MIT License. For another one, replace the project's `LICENSE` and the `license` in its package files: updates keep that.
+
 ## Read on
 
 - [Glossary](docs/glossary.md): the ubiquitous language used in this repo.
