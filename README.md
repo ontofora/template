@@ -26,7 +26,7 @@ git add --all && git commit -m "feat: start" && just ci
 
 - **Several packages that release together** are a [monorepo](docs/qms/dec-monorepo-shares.md). So is a Rust package with py/wasm bindings.
 - **Before the first release**, each registry has to trust the repository. The comments in `.github/workflows/release.yml` say how. npm and crates.io want a first version published by hand.
-- **macOS** is untried: the commands count on GNU's `sed`, `cut`, `paste` and `xargs`.
+- **macOS** is untried: the commands count on GNU's `sed`, `cut`, `paste` and `xargs`, and on `flock`.
 - **If `mise install` stops at GitHub's rate limit**, `export GITHUB_TOKEN=$(gh auth token)` first.
 
 ## Change it later
