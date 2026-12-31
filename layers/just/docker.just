@@ -4,6 +4,7 @@
 build-docker *projects:
     git ls-files -- "$@" | { grep 'Dockerfile$' || true; } | while read -r file; do
         (
+            exec 9< /tmp && flock 9 # One build at a time on this machine: they share the tag, and each would prune what another just built.
             image=$(docker build --quiet --file "$file" .) || { docker build --file "$file" .; exit 1; } # Again, to show why.
             name=$(docker inspect --format '{{{{ .Config.Labels.project }}' "$image")
             container=$(docker run --detach "$image")
