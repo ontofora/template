@@ -9,7 +9,7 @@ template: starts a project with its checks, tests, builds and releases in place,
 | `docs/architecture.md` | how this repository works, and how to change it |
 | `docs/qms/` | what the template promises, and why: `qms --help`. What every project gets: [its commands](docs/qms/spec-commands.md) and [its checks](docs/qms/spec-checks.md) |
 | `docs/glossary.md` | the words: use them, and add one that the work brings up |
-| `layers/base/docs/conventions.md` | how to design, name and write, here as in the projects |
+| `layers/base/docs/conventions.md` | how to write, and the project's own rules, here as in the projects |
 | `justfile`, `prek.toml` | the commands, and the checks |
 
 ## Rules
